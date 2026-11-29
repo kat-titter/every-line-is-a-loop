@@ -792,8 +792,8 @@ FACTS = [
     # 02, the model figures
     F("circuits", "Between {sw_off} and {sw_on} the cell is on or off"),
     F("circuits", "In the model, {ck_delay} hours of delay make a {ck_period}-hour rhythm"),
-    F("supplement", "which is {secant}"),
-    F("supplement", "it needs {secant6}, has {rep_gain}"),
+    F("circuits", "which is {secant}"),
+    F("circuits", "it needs {secant6}, has {rep_gain}"),
     F("circuits", "activity {ad_set} at set point"),
     # 03
     F(
@@ -919,16 +919,16 @@ FACTS = [
     F("atlas", "follows {fp_follows} {wire_follows}"),
     F(
         "atlas",
-        "Of the {fp_models} that run on their own and match a behaviour label, {fp_read} gave an answer that could be read, and {fp_filed} of those fill six rows.",
+        "Of the {fp_models} that run on their own and match a behaviour label, {fp_read} gave an answer that could be read. Of the {fp_read}, {fp_flat} barely moved at all. Six answers hold the other {fp_filed}",
     ),
     F(
         "atlas",
         "Of the {fp_read}, {fp_flat} barely moved at all.",
     ),
     F("atlas", "the ticks row alone holds {wire_ticks} different loop addresses"),
-    F("supplement", "lands in {tyson_row}"),
+    F("atlas", "lands in {tyson_row}"),
     F(
-        "supplement",
+        "atlas",
         "its solver fails {yeast_min} minutes after the salt step, with Hog1 still {yeast_fold} times its starting level",
     ),
     F(

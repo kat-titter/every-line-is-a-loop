@@ -2223,7 +2223,7 @@ def section_methods_models(*, pipeline_html, census, usable, excl_txt, rob, nud,
 
 def section_methods_totals(*, unchecked, ctl_rows, autonomous, unsettled, th, starts, **_):
     """Supplement D, part 2: running totals and behaviour."""
-    return f'''<h3>Strictly, a molecule keeps a running total when its level cannot change its own rate</h3>
+    return f'''<h3>A strict running total cannot change its own rate</h3>
 <p>Strict reading. Molecule i keeps a running total if its own name appears in none of the rate laws that change it, so its rate cannot depend on its level:</p>
 {PM.STRICT}
 <p>Loose reading. Molecule i nearly keeps one if its own level moves its net rate by less than a tenth of the flow into it, at the last state reached (first-order decay scores exactly 1 at steady state):</p>
@@ -2236,7 +2236,7 @@ def section_methods_totals(*, unchecked, ctl_rows, autonomous, unsettled, th, st
 <div class="scroll"><table><tr><th>Model</th><th>Loops</th><th>Strict</th><th>Loose</th></tr>{ctl_rows}</table></div>
 <p>The paired reading finds none in these six, finds the controller&#8217;s total in the toy, and finds nothing in the enzyme or the ring.</p>
 
-<h3>Behaviour is read by running each model from its own start and eleven others</h3>
+<h3>Behaviour is read by running each model from twelve starts</h3>
 <p>Each model runs at its published rates from its own start and {WORD[starts - 1]} others. The others keep every conserved total of the start: they are corners of the set of states x &#8805; 0 reachable as x<sub>0</sub> + N&#958; and capped at ten times the largest starting level, found by linear programs with random objectives, then mixed with Dirichlet(0.3) weights. The solver is CVODE {cite('sundials')} with relative tolerance 10<sup>&#8722;8</sup> and absolute tolerance 10<sup>&#8722;12</sup>. Each run tries horizons of 10<sup>2</sup>, 10<sup>3</sup>, 10<sup>4</sup> and 10<sup>5</sup> time units, 2,001 samples each, and stops at the first that decides:</p>
 <div class="scroll"><table>
 <tr><th>Label</th><th>Rule</th></tr>
@@ -2269,7 +2269,7 @@ def section_methods_rules(*, runtime, budgets, net_h, sp, split_full, r24, rep, 
 {PM.KINDS}
 <p> Two other counts treat each loop as carrying its own type. If every loop is one of four types (amplifying or braking, with or without a running total), a row is a multiset of &#957; types: 4, 10 and 20 elements, of which the models fill {t4[2]['occupied']} at two loops and {t4[3]['occupied']} at three. If only braking loops can keep a running total, three types give 3, 6 and 10 elements, of which they fill {t3[2]['occupied']} and {t3[3]['occupied']}. Counting amplifying loops after the filters and braking loops as drawn, the split the proofs support, moves {sp['moved']} models to another cell{'; every sign pattern stays filled' if split_full else ''}{', and no clock is left without a brake' if not sp['clocks without a brake'] else ''}. Kinds of behaviour are the distinct sets of labels among the models of a row that run on their own.</p>
 
-<h3>Replicating Baudier, Fages and Soliman: their case study matches, the self-feeding loop counts do not</h3>
+<h3>The Baudier case study replicates; its loop counts do not</h3>
 <p>Baudier, Fages and Soliman ran the same three filters on the same release:</p>
 <div class="scroll"><table><tr><th></th><th>Baudier, Fages and Soliman, <span class="cl">Table 1: {r24['models']} models</span></th><th>This census: <span class="cl">{rep['models']} models with reactions</span></th></tr>
 <tr><td>No braking loop</td><td>{pct(r24['no negative circuit'], r24['models'])}</td><td>{pct(rep['no negative circuit'], rep['models'])}</td></tr>
@@ -2278,7 +2278,7 @@ def section_methods_rules(*, runtime, budgets, net_h, sp, split_full, r24, rep, 
 </table></div>
 <p>Amplifying loops differ in a direction sign reading can&#8217;t explain, because reading every setting at once, as they did, can only add arrows. The gap more likely comes from how each pipeline turns a model file into reactions; theirs rebuilds some models from their equations. Their headline, 160/506, adds a rewiring test not run here. Their case study, the ERK cascade of model 270, comes out as they found it: {m270['c']} loops survive the filters, all braking, so it cannot hold two states.</p>
 
-<h3>Two full runs from the raw download gave the same files, timings aside</h3>
+<h3>Two full runs from raw data gave the same files</h3>
 <div class="scroll"><table>
 <tr><th>Setting</th><th>Value</th></tr>
 <tr><td>Data</td><td>BioModels release 31, 193 MB, SHA-256 b6fba03e&#8230;0532, checked on download</td></tr>
