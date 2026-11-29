@@ -200,9 +200,9 @@ Counted by `analysis/read_budgets.py` (fold_census.count_words at fold_census.WP
 
 | read | words | minutes | target | against target | masthead agrees |
 |---|---|---|---|---|---|
-| main read, folds closed | 3,543 | 15 | 15 | within | yes, 15 min |
-| chapters, folds open | 7,611 | 33 | 30 | 3 min over |  |
-| all, supplement open | 14,373 | 62 | 60 | 2 min over |  |
+| main read, folds closed | 3,561 | 15 | 15 | within | yes, 15 min |
+| chapters, folds open | 7,834 | 34 | 30 | 4 min over |  |
+| all, supplement open | 14,596 | 63 | 60 | 3 min over |  |
 
 ## Numbers traced to code, not recomputed here
 
@@ -226,7 +226,7 @@ Counted by `analysis/read_budgets.py` (fold_census.count_words at fold_census.WP
 
 ## Every sentence with a number, outside the references
 
-Classes: 258 fact, 100 cited, 84 read by hand, 74 generated, 19 label.
+Classes: 258 fact, 101 cited, 88 read by hand, 74 generated, 19 label.
 
 fact: one of the facts above. read by hand: the note says where the number comes from. generated: written by the named gen: block from results (build_post.py, fold_census.py, circuit_figures.py), each with its own asserts. label: a heading, control or readout. cited: the paragraph carries a reference marker; checked against its source when it was cited (HANDOFF.md section 5), not reopened here. unclassified: none of these; each is a gap to close.
 
@@ -257,7 +257,7 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | close/fold | fact | checkedNo exception in 392 published models (chapter 03). |
 | close/card | read by hand: cited in Figure S3's caption [76] | Lynx and hare, : Snowshoe hares and lynx rise and fall every 9 to 11 years. |
 | close/card | cited | In the 1950s the hog cycle ran four years. [77] |
-| circuits/main | label | 1The switch: a self-feeding loop remembers lactose |
+| circuits/main | label | 1+Sw45The switch: E. coli remembers lactose |
 | circuits/main | generated (gen:switch) | celllactose in 2.32 |
 | circuits/main | generated (gen:switch) | circuit1 loop, 0 brakes |
 | circuits/main | generated (gen:switch) | signalLacY 4.65 on |
@@ -265,7 +265,7 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | circuits/caption | read by hand: circuit_figures.py --check asserts the lac switch flips on at L = 0.86 and off at 0.33 (check_switch) | On at 0.86 going up, off at 0.33 coming down. |
 | circuits/main | cited | At the balance point between the two states, a gain above 1 makes nudges grow and the circuit tips; below 1, they die away [71]. |
 | circuits/main | fact | functionBetween 0.4 and 0.8 the cell is on or off depending on where it has been, so the switch remembers food that lasts [3], a decision that sticks, which every committee values and few achieve. |
-| circuits/main | label | 2The clock: a brake hours late keeps daily time |
+| circuits/main | label | 4−Tk22The clock: a cell keeps the day’s time |
 | circuits/main | generated (gen:clock) | cellPER:CRY in 0.05 |
 | circuits/main | generated (gen:clock) | circuit1 loop, 1 brake |
 | circuits/main | generated (gen:clock) | signalperiod 24 h |
@@ -274,12 +274,14 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | circuits/main | cited | Genes aren't even needed for the delay, since three cyanobacterial proteins keep 24-hour time in a test tube of ATP [6]. |
 | circuits/fold | fact | which is 8 for n = 3, 4 for n = 4 and 2.37 for n = 6, falling toward 1 as the ring lengthens. |
 | circuits/fold | fact | The repressilator, three genes each read as message and then protein, has six steps: it needs 2.37, has 6.6, and ticked in bacteria [37]. |
-| circuits/main | label | 3The adapter: a running total resets the receptor exactly |
+| circuits/main | label | 3−∫Ad?The adapter: a receptor resets exactly |
 | circuits/main | generated (gen:adapter) | cellmethyl 2.0 |
 | circuits/main | generated (gen:adapter) | circuit1 loop, 1 brake, ∫ |
 | circuits/main | fact | signalactivity 0.333 at set point |
 | circuits/main | generated (gen:adapter-ctl) | food outside5.0let the total leak |
-| circuits/fold | cited | At the EPHA4 locus, structural variants move a domain boundary, limb enhancers land on the wrong promoter, and a limb comes out malformed [2]. |
+| circuits/fold | cited | Near EPHA4, structural variants that break a domain boundary let limb enhancers drive the wrong gene, and a limb comes out malformed [2]. |
+| circuits/fold | cited | Fusing two domains at the Sox9 locus in mouse limb buds left expression largely alone; it took an inversion or a moved boundary to misdirect the enhancers [154]. |
+| circuits/fold | read by hand: cited [157] in the same sentence (abstract read 2026-11-29: more than 3,500 potential connections for 30 genes) | Contact does earn its keep in prediction: an enhancer’s activity times its contact with a promoter called enhancer-gene links better than earlier methods, across more than 3,500 tested links [157]. |
 | table/main | read by hand: history: Levi's The Periodic Table has 21 element chapters (HANDOFF, Wikipedia and EBSCO, secondary) | Primo Levi named all 21 chapters of his memoir The Periodic Table after elements, as if each were a character. |
 | table/main | read by hand: definition: (n + 1)^2 elements in row n | One loop gives 2 × 2 = 4 elements, two loops 9 and three 16. |
 | table/fold | read by hand: definition | Every circuit in a block has the same number of loops, from none to three, and a block with n loops holds (n+1)² elements: 1, 4, 9 and 16. |
@@ -401,6 +403,8 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | table/table | generated (gen:data) | 273 |
 | table/table | fact | 102 |
 | table/table | fact | 613 |
+| table/main | read by hand: audit: results/DATASHEET.md sections 7 and 9 (data_audit.py): 253 of 613 in publication groups of two or more; sign rules 0 in 294 with one model per publication group; no gain or address verdict changes | Nor are entries de-duplicated: 253 of the 613 share a paper, equations or a named family with another. |
+| table/main | read by hand: audit: results/DATASHEET.md section 9: sign rules, release 31, 0 in 294 with one model per publication group; gain 7 of 7; address verdict FAIL in 10 of 10 recounts | Counted one per group, the sign rules still show no exception (294 models) and no verdict on gain or address moves (the data audit). |
 | table/main | fact | shapeIn 392 models whose behaviour could be read, every switch has a self-feeding loop and every clock a brake, as a proved rule requires, and 278 newer models broke neither rule [145, 146]. |
 | table/main | fact | behaviourGain called the behaviour of all 9 circuits made of a single loop, and of 5 newer ones. |
 | table/table | read by hand: arithmetic | Shells two to four hold 4, 9 and 16 orbitals, in layers of 1, 3, 5 and 7. |
@@ -456,6 +460,7 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | question/table | fact | fail lineOver half the new models land in follows (41% in release 31), or a new shape turns up in 5/20 traces read blind. |
 | question/table | fact | test277 models; 191 held out. |
 | question/table | fact | resultfailed96/191 follow: 50.3%. |
+| question/table | read by hand: audit: results/DATASHEET.md, key findings: the hold-out follows line passes in 6 of 10 grouped recounts | surpriseThe catch-all took half, by a margin of one model: counted one per group of related models, the line passes in 6/10 recounts. |
 | question/table | label | 6Is speed order the missing factor of two? |
 | question/table | read by hand: arithmetic: chemistry's rows 2, 8, 18, 32 | hypothesisWhich loop runs fast doubles each row, as chemistry’s rows double to 2n². |
 | question/table | fact | fail lineRows other than 8, 18 and 32. |

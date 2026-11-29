@@ -1229,6 +1229,10 @@ NUMBER = re.compile(r"\d")
 
 # Sentences with a number that is neither computed nor cited in the same paragraph, each read by hand.
 HAND = {
+    "Counted one per group, the sign rules still show no exception": "audit: results/DATASHEET.md section 9: sign rules, release 31, 0 in 294 with one model per publication group; gain 7 of 7; address verdict FAIL in 10 of 10 recounts",
+    "Nor are entries de-duplicated": "audit: results/DATASHEET.md sections 7 and 9 (data_audit.py): 253 of 613 in publication groups of two or more; sign rules 0 in 294 with one model per publication group; no gain or address verdict changes",
+    "counted one per group of related models": "audit: results/DATASHEET.md, key findings: the hold-out follows line passes in 6 of 10 grouped recounts",
+    "more than 3,500 tested links": "cited [157] in the same sentence (abstract read 2026-11-29: more than 3,500 potential connections for 30 genes)",
     "left to right1proved": "label: Figure 13's evidence key, its four steps numbered 1 to 4",
     "from its first idea to 2026": "date: the timeline of Figure S4 ends in the year of writing",
     "Mendeleev left blank squares": "history: Mendeleev 1869 and gallium 1875, cited [38] in the next sentence",
