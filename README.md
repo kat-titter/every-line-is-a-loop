@@ -204,12 +204,13 @@ Every script in `analysis/`, in the order `run_all.sh` runs it. Files under `res
 | 5 | `analysis/run_holdout.sh` | `data/holdout_curated/`, a copy of `analysis/` in `data/holdout_run/` | `holdout_structure_traj.jsonl`, `holdout_dynamics.jsonl`, `holdout_integrators.jsonl`, `holdout_tables_traj.json`, `holdout_truth_tests.json`, `holdout_robust_return.json`, `holdout_fingerprints.json`, `holdout_address_predicts.json` |
 | 5 | `analysis/holdout_score.py` | the `holdout_*` files above, `holdout_ids.json`, `holdout_manifest.json`, `tables_traj.json` | `holdout_score.json` |
 | 5 | `analysis/holdout_handcheck.py` | `holdout_score.json`, `holdout_dynamics.jsonl`, `data/holdout_curated/` | `holdout_handcheck.json` |
+| 6 | `analysis/data_audit.py` | `data/`, `results/`, git history | `data_audit.json` (groups of related models, the page's grouped counts), `DATASHEET.md` |
+| 6 | `analysis/groups.py` | `data_audit.json` | nothing: imported by the page builders and `check_facts.py` to count one model per group |
 | 6 | `analysis/build_post.py` | `tables_traj.json`, `tables_random.json`, `toys.json`, `r31_structure_traj.jsonl`, `r31_dynamics.jsonl`, `r31_integrators.jsonl`, `truth_tests.json`, `holdout_score.json` | `build/count-the-elements.html` |
 | 6 | `analysis/circuit_figures.py` | the essay's `gen:` markers, `tables_traj.json`, `fingerprints.json`, `r31_structure_traj.jsonl` | `every-line-is-a-loop.html`, between its markers |
 | 6 | `analysis/fold_census.py` | `build/count-the-elements.html`, the essay, `truth_tests.json`, `robust_return.json`, `nesting.json`, `r31_structure_traj.jsonl`, `r31_dynamics.jsonl` | `every-line-is-a-loop.html`, between its markers |
 | 6 | `analysis/bio_figures.py`, `analysis/elements.py`, `analysis/interactive.py`, `analysis/loop_morph.py`, `analysis/post_math.py`, `analysis/story_figures.py`, `analysis/table_figures.py` | imported by `build_post.py`, `circuit_figures.py` and `fold_census.py` | nothing: they return figures, element names and MathML as strings |
 | 7 | `tools/check_facts.py` | the essay, `results/`, the model code in `circuit_figures.py` | `fact_trace.md` |
-| 8 | `analysis/data_audit.py` | `data/`, `results/`, git history | `data_audit.json`, `DATASHEET.md` |
 | 8 | `analysis/read_budgets.py` | the essay | nothing: prints the three read budgets against 15, 30 and 60 min |
 | all | `analysis/run_all.sh` | | runs stages 1 to 8 |
 

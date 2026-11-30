@@ -123,6 +123,47 @@ One model per group keeps the lowest BioModels id of each group. Leave one group
 
 All recounts, author-year included, are in [grouped recounts] and [headline moves].
 
+### Counts the essay quotes, by group
+
+The essay leads with one model per publication group wherever a count stands for independent evidence (a rate, a share, a test, the n behind "no exception") and gives the model count beside it. It keeps every model where one case is enough: whether a square is filled, whether a rule has an exception, one system at several addresses. This grouping was chosen on 2026-11-29, after every result here was known [page counts by group].
+
+| step | release 31 models | publication groups | lineage groups | hold-out models | publication groups | lineage groups |
+|---|---|---|---|---|---|---|
+| files on disk | 640 | 466 | 371 | 435 | 356 | 335 |
+| read as equations | 613 | 448 | 355 | 412 | 335 | 314 |
+| every loop listed | 511 | 376 | 318 | 397 | 324 | 303 |
+| one to three loops | 175 | 127 | 118 | 110 | 96 | 93 |
+| run on their own | 432 | 316 | 262 | 302 | 255 | 242 |
+| behaviour labelled | 392 | 294 | 246 | 278 | 243 | 230 |
+| atlas read | 306 | 229 | 202 | 206 | 185 | 174 |
+| atlas flat | 29 | 20 | 20 | 15 | 15 | 15 |
+| atlas filed | 277 | 211 | 184 | 191 | 170 | 160 |
+| address test | 89 | 68 | 65 | 51 | 48 | 47 |
+
+- Both sets together, read as equations: 1025 models in 777 publication groups (654 lineage groups); a group that spans the two sets counts once.
+- Both sets together, behaviour labelled: 670 models in 533 publication groups (467 lineage groups); a group that spans the two sets counts once.
+- Both sets together, atlas filed: 468 models in 379 publication groups (338 lineage groups); a group that spans the two sets counts once.
+- Both sets together, address test: 140 models in 116 publication groups (111 lineage groups); a group that spans the two sets counts once.
+- Release 31, sign rules, as published: 392 models; 12 hold two states, 0 of them without a self-feeding loop (23 models have none; 0.70 expected by chance, P(none) 0.479); 101 tick, 0 of them without a brake (51 models have none; 13.14 expected, P(none) 7.16e-08). Backwards: 12 of 369 with a self-feeding loop switch, 101 of 341 with a brake tick.
+- Release 31, sign rules, one per publication group: 294 models; 9 hold two states, 0 of them without a self-feeding loop (15 models have none; 0.46 expected by chance, P(none) 0.62); 82 tick, 0 of them without a brake (33 models have none; 9.20 expected, P(none) 9.6e-06). Backwards: 9 of 279 with a self-feeding loop switch, 82 of 261 with a brake tick.
+- Release 31, sign rules, one per lineage group: 246 models; 7 hold two states, 0 of them without a self-feeding loop (15 models have none; 0.43 expected by chance, P(none) 0.64); 70 tick, 0 of them without a brake (33 models have none; 9.39 expected, P(none) 6.11e-06). Backwards: 7 of 231 with a self-feeding loop switch, 70 of 213 with a brake tick.
+- Release 31, as published: atlas ticks row 96 of 96 with a brake, remembers row 10 of 10 with a self-feeding loop; gain floor on rings the filters leave, 11 of 12 called.
+- Release 31, one per publication group: atlas ticks row 78 of 78 with a brake, remembers row 6 of 6 with a self-feeding loop; gain floor on rings the filters leave, 8 of 9 called.
+- Release 31, one per lineage group: atlas ticks row 66 of 66 with a brake, remembers row 4 of 4 with a self-feeding loop; gain floor on rings the filters leave, 8 of 9 called.
+- Hold-out, sign rules, as published: 278 models; 15 hold two states, 1 of them without a self-feeding loop (18 models have none; 0.97 expected by chance, P(none) 0.357); 45 tick, 4 of them without a brake (43 models have none; 6.96 expected, P(none) 0.000248). Backwards: 14 of 260 with a self-feeding loop switch, 41 of 235 with a brake tick.
+- Hold-out, sign rules, one per publication group: 243 models; 15 hold two states, 1 of them without a self-feeding loop (15 models have none; 0.93 expected by chance, P(none) 0.373); 42 tick, 3 of them without a brake (39 models have none; 6.74 expected, P(none) 0.000297). Backwards: 14 of 228 with a self-feeding loop switch, 39 of 204 with a brake tick.
+- Hold-out, sign rules, one per lineage group: 230 models; 13 hold two states, 1 of them without a self-feeding loop (14 models have none; 0.79 expected by chance, P(none) 0.432); 38 tick, 3 of them without a brake (38 models have none; 6.28 expected, P(none) 0.000526). Backwards: 12 of 216 with a self-feeding loop switch, 35 of 192 with a brake tick.
+- Hold-out, as published: atlas ticks row 37 of 39 with a brake, remembers row 7 of 7 with a self-feeding loop; gain floor on rings the filters leave, 5 of 5 called.
+- Hold-out, one per publication group: atlas ticks row 35 of 37 with a brake, remembers row 7 of 7 with a self-feeding loop; gain floor on rings the filters leave, 4 of 4 called.
+- Hold-out, one per lineage group: atlas ticks row 31 of 33 with a brake, remembers row 6 of 6 with a self-feeding loop; gain floor on rings the filters leave, 3 of 3 called.
+- Step test, exact returns among settling models: as published: 49 of 227; one per publication group: 38 of 162; one per lineage group: 31 of 146. Robust returns: 22 models in 22 publication groups; in rows one to three, 4 in 4.
+- Speed order: 42 mixed two-loop models in 32 publication groups; 25 timed in 20.
+
+Table squares, strict reading (loops, brakes, running totals): models, then publication groups.
+
+- Release 31: (0, 0, 0) 63 / 48, (1, 0, 0) 45 / 38, (1, 1, 0) 22 / 16, (2, 0, 0) 14 / 12, (2, 1, 0) 39 / 29, (2, 1, 1) 2 / 2, (2, 1, 2) 1 / 1, (2, 2, 0) 9 / 8, (3, 0, 0) 4 / 4, (3, 1, 0) 9 / 8, (3, 2, 0) 20 / 19, (3, 2, 1) 1 / 1, (3, 3, 0) 9 / 6.
+- Hold-out: (0, 0, 0) 31 / 26, (1, 0, 0) 33 / 29, (1, 1, 0) 12 / 8, (2, 0, 0) 13 / 11, (2, 1, 0) 17 / 16, (2, 1, 1) 2 / 2, (2, 2, 0) 3 / 3, (3, 0, 0) 6 / 6, (3, 1, 0) 19 / 17, (3, 2, 0) 3 / 3, (3, 3, 0) 2 / 2.
+
 ## 10. Where the files disagree
 
 Every pair of files that should agree was compared: 50 checks, 4 disagree [cross checks, disagreements].
@@ -144,14 +185,14 @@ Every pair of files that should agree was compared: 50 checks, 4 disagree [cross
 | loop search budget | 5,000,000 search steps or 20,000 loops per enumeration | `analysis/loops.py:52` | unknown | unknown: entered git in the same commit as the results it shapes |
 | "runs on its own" | no events and no time in a rate law, rule or function definition | `analysis/dynamics.py:51` | unknown | unknown: entered git in the same commit as the results it shapes |
 | negative self-loops dropped (decay), except end-product inhibition | kept only where production slows as the species rises | `analysis/loops.py:395` | unknown | unknown: entered git in the same commit as the results it shapes |
-| filters applied to braking loops | the Cor. 2.3 to 2.5 filters, proved for amplifying loops, also applied to brakes | `analysis/README.md:137` | after | HANDOFF.md backlog item 4, written after the census: "Open: whether braking loops are counted before or after the filters"; the first address test was void because the filters remove the brake of 10 clocks |
+| filters applied to braking loops | the Cor. 2.3 to 2.5 filters, proved for amplifying loops, also applied to brakes | `analysis/README.md:138` | after | HANDOFF.md backlog item 4, written after the census: "Open: whether braking loops are counted before or after the filters"; the first address test was void because the filters remove the brake of 10 clocks |
 | running total, strict | a variable whose own value appears in none of the rate laws that change it | `analysis/loops.py:811` | unknown | unknown: entered git in the same commit as the results it shapes |
-| running total, loose | own level moves its net rate by less than 0.1 of the flow through it | `analysis/integrators.py:52` | unknown | unknown: entered git in the same commit as the results it shapes |
-| running total, paired | a weighted sum of two variables whose rate depends on neither (rank test, tolerance 1e-4) | `analysis/integrators.py:53` | after | HANDOFF.md: added on branch running-total-pairs after the strict and loose counts were reported |
+| running total, loose | own level moves its net rate by less than 0.1 of the flow through it | `analysis/integrators.py:51` | unknown | unknown: entered git in the same commit as the results it shapes |
+| running total, paired | a weighted sum of two variables whose rate depends on neither (rank test, tolerance 1e-4) | `analysis/integrators.py:52` | after | HANDOFF.md: added on branch running-total-pairs after the strict and loose counts were reported |
 | step, moved, exact (truth tests) | step 20%; moved = peak over 5%; exact = back within 0.5% | `analysis/truth_tests.py:44` | unknown | trace_four.json (2026-11-16): at one part in a million 9 of the 22 exact returns hold, 2 of the 4 small ones; the essay now names 0.5% as the census tolerance |
 | atlas: step, moved, exact, memory gap, 40 parameters | 0.2, 0.05, 0.005, 0.05; first 40 global parameters by name | `analysis/fingerprints.py:38` | after | HANDOFF.md, the atlas: "Two earlier runs were wrong and fixed" (reading only the biggest pair; an unsettled tail read as ticking and an unsettled ramp as memory) |
 | robust return: redrawn rates | 5 redraws, each rate times 10^U(-0.15, 0.15); robust if at least 3 settle and all return | `analysis/robust_return.py:44` | unknown | unknown: entered git in the same commit as the results it shapes |
-| wall-clock safety net | 6 hours per model, every step; no record depends on it | `analysis/budget.py:37` | after | replaced wall-clock caps (1,200 s loops, 900 s dynamics, 240 s atlas and running totals, 300 and 600 s truth tests, 600 s robust return) that flipped records between reruns of identical code (2026-11-19) |
+| wall-clock safety net | 6 hours per model, every step; no record depends on it | `analysis/budget.py:42` | after | replaced wall-clock caps (1,200 s loops, 900 s dynamics, 240 s atlas and running totals, 300 and 600 s truth tests, 600 s robust return) that flipped records between reruns of identical code (2026-11-19) |
 | work budget: dynamics | 3e10 derivative evaluations of solver work per model | `analysis/dynamics.py:48` | after | measured alone 2026-11-19 on the 28 models that took 88 s or more in the committed run |
 | work budget: truth tests | 1.1e11 derivative evaluations of solver work per test and model | `analysis/truth_tests.py:51` | after | after: entered git after the results file existed |
 | work budget: atlas | 4.1e10 derivative evaluations of solver work per model | `analysis/fingerprints.py:46` | after | HANDOFF.md, the atlas evening: load average 27 to 66 (the old 240 s cap timed out seven models) |

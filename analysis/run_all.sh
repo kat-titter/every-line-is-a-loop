@@ -54,7 +54,10 @@ sh analysis/run_holdout.sh "$JOBS"
 $PY analysis/holdout_score.py > /dev/null
 $PY analysis/holdout_handcheck.py > /dev/null
 
-stamp "6 the essay's generated blocks"
+stamp "6 data audit (the page's grouped counts read its groups)"
+$PY analysis/data_audit.py --jobs "$JOBS" > /dev/null
+
+stamp "6b the essay's generated blocks"
 $PY analysis/build_post.py > /dev/null
 $PY analysis/circuit_figures.py > /dev/null
 $PY analysis/fold_census.py
@@ -62,7 +65,6 @@ $PY analysis/fold_census.py
 stamp "7 fact check"
 $PY tools/check_facts.py
 
-stamp "8 data audit and read budgets"
-$PY analysis/data_audit.py --jobs "$JOBS" > /dev/null
+stamp "8 read budgets"
 $PY analysis/read_budgets.py
 stamp "done: results/ and every-line-is-a-loop.html; git status shows what moved"

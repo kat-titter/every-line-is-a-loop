@@ -113,6 +113,9 @@ In the order `run_all.sh` runs them, by its eight stages.
 - `data_audit.py`: the funnel, class balance, duplicates, hold-out leakage, grouped recounts and the choices that
   shape the numbers, written to `results/data_audit.json` and `results/DATASHEET.md`. Seeded; 4 to 15 minutes by
   machine load.
+  It runs before the page is built (stage 6 of `run_all.sh`): `groups.py` reads its groups of related models, and
+  `build_post.py`, `circuit_figures.py`, `fold_census.py` and `tools/check_facts.py` count one model per group
+  through it wherever the essay quotes a rate, a share or a test.
 - `read_budgets.py`: the essay's three read times (main read with folds closed, chapters with folds open, all with
   the supplement), counted by `fold_census.count_words()`, against Kat's targets of 15, 30 and 60 minutes. Prints
   them; `tools/check_facts.py` writes them into `results/fact_trace.md`.

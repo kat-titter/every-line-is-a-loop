@@ -29,6 +29,7 @@ import story_figures as SF  # noqa: E402
 import bio_figures as BF  # noqa: E402
 import elements as EL  # noqa: E402
 import interactive as IA  # noqa: E402
+import groups as GR  # noqa: E402  one model per group of related models
 
 R = ROOT / 'results'
 MAIN = 'ref24_rank'
@@ -564,6 +565,7 @@ figure.hero { margin: 0 0 var(--s5); }
 .sy-i sup { font: 600 var(--t1)/0 var(--sans); font-style: normal; }
 .pt-tr { position: absolute; left: 50%; top: 45px; transform: translateX(-50%); line-height: 0; }
 .pt-c { position: absolute; left: 0; right: 0; bottom: 4px; font: 600 var(--t1)/1 var(--sans); text-align: center; color: var(--ink); }
+.pt-c i { font-style: normal; font-weight: 400; margin-left: 3px; }
 .pt-blank .pt-c, .pt-candidate .pt-c, .pt-blank .pt-sym { color: var(--muted); }
 .pt-keybox { align-self: flex-start; }
 .pt-anat { position: relative; width: 340px; max-width: 100%; height: 128px; }
@@ -1651,10 +1653,11 @@ def build_hero_elements(*, struct, ex_rows, near_el, pair_el, small, **_):
                 i=row.index(e),
                 L=len(row),
                 count=len(inside),
+                groups=GR.count(x['id'] for x in inside),
                 status=status,
                 statusText=note
                 or {
-                    'found': f'found in {len(inside)} curated models',
+                    'found': f'found in {GR.count(x["id"] for x in inside)} groups of related models, {len(inside)} curated models',
                     'known': 'known from experiments',
                     'candidate': 'candidates to check',
                     'blank': 'not found yet',

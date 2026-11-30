@@ -450,7 +450,9 @@ def values() -> tuple[dict[str, object], dict[str, str]]:
     put("el_f3", EL["fail_line_3"]["agree"], "essential_loops.json fail_line_3.agree")
     put("el_f3_of", EL["fail_line_3"]["families_scored"], "essential_loops.json fail_line_3.families_scored")
     put("el_fly_big", el_r31["BIOMD0000000298"]["raw"][0], "essential_loops.json models.r31 BIOMD0000000298 raw loops")
-    put("el_fly_small", el_r31["BIOMD0000000016"]["raw"][0], "essential_loops.json models.r31 BIOMD0000000016 raw loops")
+    put(
+        "el_fly_small", el_r31["BIOMD0000000016"]["raw"][0], "essential_loops.json models.r31 BIOMD0000000016 raw loops"
+    )
     assert el_r31["BIOMD0000000298"]["reduced"] == el_r31["BIOMD0000000016"]["reduced"] == [1, 1, 0]
     put(
         "el_rand_p",
@@ -459,7 +461,11 @@ def values() -> tuple[dict[str, object], dict[str, str]]:
     )
     put("el_n", el_pred["n"], "essential_loops.json fail_line_2.predicts, reduced, 1 to 16 loops: n")
     put("el_tick", el_census["ticking_reduced"], "essential_loops.json fail_line_2.census.ticking_reduced")
-    put("el_vals", el_census["ticking_distinct_values"], "essential_loops.json fail_line_2.census.ticking_distinct_values")
+    put(
+        "el_vals",
+        el_census["ticking_distinct_values"],
+        "essential_loops.json fail_line_2.census.ticking_distinct_values",
+    )
     put("el_acc", pct(el_pred["accuracy"]["address"]), "essential_loops.json fail_line_2.predicts accuracy.address")
     put("el_sign", pct(el_pred["accuracy"]["sign"]), "essential_loops.json fail_line_2.predicts accuracy.sign")
     put("settling", N["settling"], "truth_tests.json step, status ok")
@@ -763,6 +769,149 @@ def values() -> tuple[dict[str, object], dict[str, str]]:
         round(data.stat().st_size / 1e6) if data.exists() else "193 (data/ not present)",
         "data/r31.tar.bz2 size in MB (get_biomodels.sh)",
     )
+    # one model per group of related models (analysis/groups.py; results/data_audit.json, page counts by group)
+    import groups as GR
+
+    da = load("data_audit.json")
+    pc, gr = da["page counts by group"], da["grouped recounts"]
+    PG, ONE = "publication groups", "one per publication group"
+    dj = "data_audit.json 'page counts by group'"
+    f31, fho = pc["funnel"]["r31"], pc["funnel"]["holdout"]
+    put("g_both", pc["both sets"]["behaviour labelled"][PG], f"{dj}.both sets.behaviour labelled.{PG}")
+    for name, key in (
+        ("usable", "read as equations"),
+        ("small", "one to three loops"),
+        ("auto", "behaviour labelled"),
+        ("fp_read", "atlas read"),
+        ("fp_flat", "atlas flat"),
+        ("fp_filed", "atlas filed"),
+        ("ap_n", "address test"),
+    ):
+        assert f31[key]["models"] == v[name], (name, f31[key]["models"], v[name])
+        put(f"g_{name}", f31[key][PG], f"{dj}.funnel.r31.{key}.{PG}")
+    for name, key, raw in (
+        ("ho_small", "one to three loops", "ho_small"),
+        ("ho_n", "behaviour labelled", "ho_n"),
+        ("ho_atlas_read", "atlas read", "ho_atlas_read"),
+        ("ho_flat", "atlas flat", "ho_flat"),
+        ("ho_filed", "atlas filed", "ho_filed"),
+        ("hap_n", "address test", "hap_n"),
+    ):
+        assert fho[key]["models"] == v[raw], (name, fho[key]["models"], v[raw])
+        put(f"g_{name}", fho[key][PG], f"{dj}.funnel.holdout.{key}.{PG}")
+    # the same counts recomputed here from the labels, so the audit's section and groups.py cannot drift apart
+    autos = [m for m, d in dyn.items() if d.get("status") == "ok" and not d.get("forced") and d.get("behaviours")]
+    assert GR.count(autos) == v["g_auto"] and GR.count(m["model"] for m in filed) == v["g_fp_filed"]
+    put(
+        "dup_models",
+        da["duplicates"]["groups"]["r31"]["publication"]["models in groups of 2 or more"],
+        "data_audit.json duplicates.groups.r31.publication.models in groups of 2 or more",
+    )
+    sr = pc["sign rules"]["r31"][ONE]
+    gsw, gcl = sr["switch"], sr["clock"]
+    assert sr["autonomous"] == v["g_auto"] and gsw["behaving_without_loop"] == 0 and gcl["behaving_without_loop"] == 0
+    sg = f"{dj}.sign rules.r31.{ONE}"
+    put("g_mem", gsw["behaving"], f"{sg}.switch.behaving")
+    put("g_clk", gcl["behaving"], f"{sg}.clock.behaving")
+    put("g_sw_without", gsw["models_without"], f"{sg}.switch.models_without")
+    put("g_sw_expected", f"{gsw['expected_without_by_chance']:.1f}", f"{sg}.switch.expected_without_by_chance")
+    put(
+        "g_sw_none",
+        "about three times in five"
+        if 0.55 < gsw["p_none_by_chance"] < 0.65
+        else f"{gsw['p_none_by_chance']:.2f} of the time",
+        f"{sg}.switch.p_none_by_chance",
+    )
+    put("g_cl_without", gcl["models_without"], f"{sg}.clock.models_without")
+    put("g_cl_expected", round(gcl["expected_without_by_chance"]), f"{sg}.clock.expected_without_by_chance")
+    put("g_cl_odds", f"one in {round(1 / gcl['p_none_by_chance'] / 1e3)} thousand", f"{sg}.clock.p_none_by_chance")
+    g_tails = round(math.log2(1 / gcl["p_none_by_chance"]))
+    put("g_cl_tails", g_tails, f"{sg}.clock.p_none_by_chance: log2(1/p), rounded")
+    put("g_cl_tails_word", word(g_tails), f"{sg}.clock.p_none_by_chance: log2(1/p), in words")
+    put("g_tails_odds", f"{round(2**g_tails / 1e3)} thousand", "2 ** g_cl_tails, in thousands")
+    put("g_sw_with", gsw["models_with_loop"], f"{sg}.switch.models_with_loop")
+    put("g_sw_beh", gsw["behaving_with_loop"], f"{sg}.switch.behaving_with_loop")
+    put("g_cl_with", gcl["models_with_loop"], f"{sg}.clock.models_with_loop")
+    put("g_cl_beh", gcl["behaving_with_loop"], f"{sg}.clock.behaving_with_loop")
+    put(
+        "g_sw_one_in", round(gsw["models_with_loop"] / gsw["behaving_with_loop"]), f"{sg}.switch: with loop / switching"
+    )
+    put(
+        "g_cl_in_ten",
+        round(10 * gcl["behaving_with_loop"] / gcl["models_with_loop"]),
+        f"{sg}.clock: ticking / with brake, in tenths",
+    )
+    put("g_sw_prec", f"{100 * gsw['behaving_with_loop'] / gsw['models_with_loop']:.0f}%", f"{sg}.switch: precision")
+    put("g_cl_prec", f"{100 * gcl['behaving_with_loop'] / gcl['models_with_loop']:.0f}%", f"{sg}.clock: precision")
+    gg = gr["gain"]
+    for name, st in (("single", "r31"), ("ho_rings", "holdout")):
+        one = gg[st][ONE]
+        assert gg[st]["single rings as drawn"] == v[name] and one["rings"] == one["called"]
+        put(f"g_{name}", one["rings"], f"data_audit.json 'grouped recounts'.gain.{st}.{ONE} (rings, all called)")
+    rf = pc["rings the filters leave"]["r31"][ONE]
+    put("g_rings", rf["rings"], f"{dj}.rings the filters leave.r31.{ONE}.rings")
+    put("g_rings_hit", rf["called"], f"{dj}.rings the filters leave.r31.{ONE}.called")
+    ga = "data_audit.json 'grouped recounts'.address test"
+    for name, st in (("ap", "r31"), ("hap", "holdout")):
+        one = gr["address test"][st]["one model per publication group"]
+        assert one["n"] == v[f"g_{name}_n"] and one["verdict"] == "FAIL"
+        put(
+            f"g_{name}_address",
+            pct(one["accuracy"]["address"]),
+            f"{ga}.{st}.one model per publication group.accuracy.address",
+        )
+        put(f"g_{name}_sign", pct(one["accuracy"]["sign"]), f"{ga}.{st}.one model per publication group.accuracy.sign")
+    gt = "data_audit.json 'grouped recounts'.atlas rows"
+    a31, aho = gr["atlas rows"]["r31"][ONE], gr["atlas rows"]["holdout"][ONE]
+    assert a31["filed"] == v["g_fp_filed"] and aho["filed"] == v["g_ho_filed"]
+    for a in answers:
+        put(f"g_fp_{a.replace(' ', '_')}", a31["rows"][a], f"{gt}.r31.{ONE}.rows['{a}']")
+    ar = pc["atlas rows"]["r31"]["as published"]
+    put(
+        "atlas_rules_hold",
+        "every one"
+        if ar["ticks"] == ar["ticks with a brake"] and ar["remembers"] == ar["remembers with a self-feeding loop"]
+        else "NOT every one",
+        f"{dj}.atlas rows.r31.as published: every ticking model has a brake, every remembering one a self-feeding loop",
+    )
+    put("g_r31_follows", f"{100 * a31['follows share']:.0f}%", f"{gt}.r31.{ONE}.follows share")
+    put("g_ho_follows", aho["rows"]["follows"], f"{gt}.holdout.{ONE}.rows.follows")
+    put("g_ho_follows_pct", pct(aho["follows share"]), f"{gt}.holdout.{ONE}.follows share")
+    lin = gr["atlas rows"]["holdout"]["one per lineage group"]
+    put("lin_ho_follows", f"{lin['rows']['follows']}/{lin['filed']}", f"{gt}.holdout.one per lineage group")
+    put(
+        "lin_half",
+        "exactly half" if lin["rows"]["follows"] * 2 == lin["filed"] else "not half",
+        f"{gt}.holdout.one per lineage group",
+    )
+    vd = da["verdicts under grouping"]["follows line, hold-out (FAIL if follows share > 1/2)"]
+    recs = [x for k, x in vd.items() if k != "as published"]
+    assert vd["as published"] == "FAIL" and vd[ONE] == "PASS"
+    put(
+        "follows_still_fail",
+        f"{recs.count('FAIL')}/{len(recs)}",
+        "data_audit.json 'verdicts under grouping'.follows line, hold-out: recounts that still FAIL",
+    )
+    stp = pc["step test"]
+    put("g_exact", stp[ONE]["exact"], f"{dj}.step test.{ONE}.exact")
+    put("g_settling", stp[ONE]["settling"], f"{dj}.step test.{ONE}.settling")
+    put("g_robust", stp["robust returns"][PG], f"{dj}.step test.robust returns.{PG}")
+    so = gr["speed order"][ONE]
+    (ka, na_), (kb, nb_) = so["amplifying faster: keeps time / does not"], so["braking faster: keeps time / does not"]
+    put(
+        "g_transit",
+        f"{ka}/{ka + na_} groups against {kb}/{kb + nb_}",
+        f"data_audit.json 'grouped recounts'.speed order.{ONE}",
+    )
+    put(
+        "g_transit_plain",
+        f"{ka}/{ka + na_} vs {kb}/{kb + nb_}",
+        f"data_audit.json 'grouped recounts'.speed order.{ONE}",
+    )
+    put("g_mixed", pc["speed order"]["mixed two-loop models"][PG], f"{dj}.speed order.mixed two-loop models.{PG}")
+    cell = pc["table cells"]["r31"]["(2, 1, 0)"]
+    assert cell["models"] == v["ro_models"]
+    put("g_ro", cell[PG], f"{dj}.table cells.r31['(2, 1, 0)'].{PG} (Ro, the legend's sample)")
     return v, src
 
 
@@ -782,13 +931,13 @@ def F(section: str, text: str) -> Fact:
 
 FACTS = [
     # masthead lead
-    F("top", "Count those loops in {models_670} published cell models"),
+    F("top", "Count those loops in {g_both} groups of related cell models ({models_670} models)"),
     F("top", "Those counts make the table above, with {rt_blank} blank squares."),
     F("top", "{nort}/{nort_total} found with no running total (top rows)"),
     F("top", "{rt}/{rt_total} found with one or more"),
     F("top", "{read_min} min read"),
     # 01
-    F("close", "No exception in {auto} published models (chapter 03)"),
+    F("close", "No exception in {g_auto} groups of published models ({auto} models; chapter 03)"),
     # 02, the model figures
     F("circuits", "Between {sw_off} and {sw_on} the cell is on or off"),
     F("circuits", "In the model, {ck_delay} hours of delay make a {ck_period}-hour rhythm"),
@@ -798,17 +947,17 @@ FACTS = [
     # 03
     F(
         "table",
-        "In {auto} models whose behaviour could be read, every switch has a self-feeding loop and every clock a brake, as a proved rule requires, and {ho_n} newer models broke neither rule",
+        "In {g_auto} groups with a readable behaviour ({auto} models), every switch has a self-feeding loop and every clock a brake, as a proved rule requires, and {g_ho_n} newer groups ({ho_n}) broke neither rule",
     ),
     F(
         "table",
-        "Gain called the behaviour of all {single} circuits made of a single loop, and of {ho_rings} newer ones.",
+        "Gain called the behaviour of all {g_single} single-loop circuits ({single} models), and of {g_ho_rings} newer ones ({ho_rings}).",
     ),
     F(
         "table",
         "Five models of the same fly clock, drawn at different detail, land at four addresses, and all of them tick.",
     ),
-    F("top", "Ro{ro_models} element number"),
+    F("top", "Ro{g_ro}({ro_models}) element number"),
     # Figure 8, the pipeline's steps (svg#pf) and their cards
     F("table", "{census} curated models"),
     F("table", "{usable} read as equations {excluded} unusable"),
@@ -819,15 +968,17 @@ FACTS = [
     F("table", "{ho_listed} curated since 2017"),
     F("table", "{ho_read} read as equations {ho_unusable} unusable"),
     F("table", "{ho_run_alone} run on their own {ho_not_own} not on their own"),
-    F("table", "the table {small} {ho_small}"),
-    F("table", "sign rules {auto} {ho_n}"),
-    F("table", "atlas {fp_filed} {ho_filed}"),
-    F("table", "address {ap_n} {hap_n}"),
+    F("table", "the table {g_small} ({small}) {g_ho_small} ({ho_small})"),
+    F("table", "sign rules {g_auto} ({auto}) {g_ho_n} ({ho_n})"),
+    F("table", "atlas {g_fp_filed} ({fp_filed}) {g_ho_filed} ({ho_filed})"),
+    F("table", "address {g_ap_n} ({ap_n}) {g_hap_n} ({hap_n})"),
     F(
         "table",
         "{census} curated models. Downloaded BioModels release 31, the curated models of June 2017 ({release_mb} MB)",
     ),
     F("table", "{usable} read as equations. Read each model’s equations"),
+    F("table", "The {usable} fall into {g_usable} groups of related models"),
+    F("table", "{dup_models} of the {usable} share a paper, equations or a named family with another"),
     F("table", "{complete} every loop listed. Read each arrow’s sign"),
     F("table", "{small} one to three loops. Kept the models with one to three loops"),
     F("table", "Across the library, {loose_models} models have a loose running total and {paired} a paired one."),
@@ -838,44 +989,54 @@ FACTS = [
     F("table", "{ho_listed} curated since 2017. Listed and fetched"),
     F("table", "{ho_read} read as equations. Read with release 31’s pipeline"),
     F("table", "{ho_run_alone} run on their own. Ran each from twelve starting states"),
-    F("table", "Test: the table, {small} in release 31 and {ho_small} held out."),
-    F("table", "Test: sign rules, {auto} in release 31 and {ho_n} held out."),
-    F("table", "Test: atlas, {fp_filed} in release 31 and {ho_filed} held out."),
     F(
         "table",
-        "Of {fp_read} readable answers in release 31, {fp_flat} barely moved; held out, {ho_flat}/{ho_atlas_read}.",
+        "Test: the table, {g_small} groups in release 31 and {g_ho_small} held out ({small} and {ho_small} models).",
     ),
-    F("table", "Test: address, {ap_n} in release 31 and {hap_n} held out."),
+    F("table", "Test: sign rules, {g_auto} groups in release 31 and {g_ho_n} held out ({auto} and {ho_n} models)."),
+    F(
+        "table",
+        "Test: atlas, {g_fp_filed} groups in release 31 and {g_ho_filed} held out ({fp_filed} and {ho_filed} models).",
+    ),
+    F(
+        "table",
+        "Of {g_fp_read} groups with a readable answer in release 31, {g_fp_flat} barely moved ({fp_flat}/{fp_read} models); held out, {g_ho_flat}/{g_ho_atlas_read} ({ho_flat}/{ho_atlas_read}).",
+    ),
+    F("table", "Test: address, {g_ap_n} groups in release 31 and {g_hap_n} held out ({ap_n} and {hap_n} models)."),
     F(
         "table",
         "{excluded} could not be used: {delays} use built-in delays, {onoff} use on-off rules, {unset} have values the solver cannot set and {no_arrows} gave no arrows at the states read.",
     ),
     F("table", "For {unfinished} models the search reached its step limit."),
     # 03, what a clean record is worth (PR #1)
-    F("supplement", "So when all {au_auto} models stay inside both fences"),
+    F("supplement", "So when all {g_auto} groups ({au_auto} models) stay inside both fences"),
     F(
         "supplement",
-        "after {cl_tails_word} in a row you start to believe them, because luck manages that about once in {tails_odds} tries",
+        "after {g_cl_tails_word} in a row you start to believe them, because luck manages that about once in {g_tails_odds} tries",
     ),
     F(
         "supplement",
-        "Of the {au_auto}, {sw_without} have no self-feeding loop, and if loops meant nothing, luck would hand those {sw_without} just {sw_expected} switches between them, with none at all {sw_half}.",
+        "Of the {g_auto}, {g_sw_without} have no self-feeding loop, and if loops meant nothing, luck would hand those {g_sw_without} just {g_sw_expected} switches between them, with none at all {g_sw_none}.",
     ),
     F(
         "supplement",
-        "{cl_without} have no brake, and luck would make them tick {cl_expected} times; none did, at odds of {cl_odds}, about {cl_tails} tails in a row.",
+        "{g_cl_without} have no brake, and luck would make them tick {g_cl_expected} times; none did, at odds of {g_cl_odds}, about {g_cl_tails} tails in a row.",
     ),
     F(
         "supplement",
-        "{sw_with} of the {au_auto} carry a self-feeding loop and {sw_beh} switch, 1 in {sw_one_in}, while {cl_with} carry a brake and {cl_beh} tick, {cl_in_ten} in 10.",
+        "{sw_without} have no self-feeding loop, for {sw_expected} switches expected, and {cl_without} have no brake, which luck would make them tick {cl_expected} times, at odds of {cl_odds}, about {cl_tails} tails in a row.",
     ),
     F(
         "supplement",
-        "a self-feeding loop has {sw_recall} recall for switches and about {sw_prec} precision, and a brake has {cl_recall} recall for clocks and about {cl_prec}.",
+        "{g_sw_with} of the {g_auto} groups carry a self-feeding loop and {g_sw_beh} switch, 1 in {g_sw_one_in}, while {g_cl_with} carry a brake and {g_cl_beh} tick, {g_cl_in_ten} in 10 (over every model, {sw_with} of the {au_auto} carry a self-feeding loop and {sw_beh} switch; {cl_with} carry a brake and {cl_beh} tick).",
     ),
     F(
         "supplement",
-        "chapter 05’s atlas files each model by one answer and counts {fp_remembers} that remember and {fp_ticks} that tick",
+        "a self-feeding loop has {sw_recall} recall for switches and about {g_sw_prec} precision, and a brake has {cl_recall} recall for clocks and about {g_cl_prec}.",
+    ),
+    F(
+        "supplement",
+        "chapter 05’s atlas files each model by one answer and counts {g_fp_remembers} groups that remember and {g_fp_ticks} that tick ({fp_remembers} and {fp_ticks} models)",
     ),
     # 04
     F("hidden", "{rt_blank_word} of the {rt_total_word} running-total elements"),
@@ -911,19 +1072,18 @@ FACTS = [
     F("supplement", "all {readings_below} readings below one thin out smoothly toward zero"),
     F("supplement", "Off to one side sits a pile of {readings_zero} that read as zero"),
     # 05
-    F("atlas", "ticks {fp_ticks} {wire_ticks} {ticks_brake}/{fp_ticks} have a brake"),
-    F("atlas", "remembers {fp_remembers} {wire_remembers} {rem_selffeed}/{fp_remembers} have a self-feeding loop"),
-    F("atlas", "returns exactly {fp_returns_exactly} {wire_returns_exactly}"),
-    F("atlas", "returns partly {fp_returns_partly} {wire_returns_partly}"),
-    F("atlas", "rings {fp_rings} {wire_rings}"),
-    F("atlas", "follows {fp_follows} {wire_follows}"),
+    F("atlas", "ticks {g_fp_ticks} ({fp_ticks}) {wire_ticks} {atlas_rules_hold} has a brake"),
     F(
         "atlas",
-        "Of the {fp_models} that run on their own and match a behaviour label, {fp_read} gave an answer that could be read. Of the {fp_read}, {fp_flat} barely moved at all. Six answers hold the other {fp_filed}",
+        "remembers {g_fp_remembers} ({fp_remembers}) {wire_remembers} {atlas_rules_hold} has a self-feeding loop",
     ),
+    F("atlas", "returns exactly {g_fp_returns_exactly} ({fp_returns_exactly}) {wire_returns_exactly}"),
+    F("atlas", "returns partly {g_fp_returns_partly} ({fp_returns_partly}) {wire_returns_partly}"),
+    F("atlas", "rings {g_fp_rings} ({fp_rings}) {wire_rings}"),
+    F("atlas", "follows {g_fp_follows} ({fp_follows}) {wire_follows}"),
     F(
         "atlas",
-        "Of the {fp_read}, {fp_flat} barely moved at all.",
+        "Of {g_auto} groups that run on their own and match a behaviour label, {g_fp_read} gave a readable answer and {g_fp_flat} barely moved. Six answers hold the other {g_fp_filed} ({fp_filed} models)",
     ),
     F("atlas", "the ticks row alone holds {wire_ticks} different loop addresses"),
     F("atlas", "lands in {tyson_row}"),
@@ -933,7 +1093,7 @@ FACTS = [
     ),
     F(
         "atlas",
-        "All {ho_filed} newer models found a row, but {ho_follows} of them, {ho_over_half}, landed in follows, the catch-all, where release 31 had {r31_follows}",
+        "Every newer model found a row, but half landed in follows: {g_ho_follows}/{g_ho_filed} groups ({ho_follows}/{ho_filed} models), against {g_r31_follows} in release 31",
     ),
     # 05, other numbers a table could use (PR #1)
     F("supplement", "chapter 03 found that what a circuit does survives redrawing in {fams_does}/{fams} families"),
@@ -941,37 +1101,47 @@ FACTS = [
     F("supplement", "Deficiency could be computed today for the {rep_n} census models that have reactions."),
     # 07
     F("question", "2026This census reads {usable} published cell models"),
-    F("question", "test{auto} models; {ho_n} held out."),
+    F("question", "test{g_auto} groups ({auto} models); {g_ho_n} ({ho_n}) held out."),
     F(
         "question",
-        "resultheldNo exception in {mem} switches and {clk} clocks; {ho_cands} held-out candidates fell to a hand check",
+        "resultheldNo exception in {g_mem} switches and {g_clk} clocks ({mem} and {clk} models); {ho_cands} held-out candidates fell to a hand check",
     ),
-    F("question", "test{single} single rings; {ho_rings} held out."),
-    F("question", "resultheld{single}/{single}; {ho_rings}/{ho_rings}."),
-    F("question", "surpriseA {miss_year} fly clock ticks below its floor"),
-    F("question", "test{ap_n} models; {hap_n} held out."),
+    F("question", "test{g_single} single rings ({single} models); {g_ho_rings} ({ho_rings}) held out."),
     F(
         "question",
-        "resultfailed{ap_address}% against the sign rules’ {ap_sign}%; held out, {hap_address}% against {hap_sign}%.",
+        "resultheld{g_single}/{g_single} ({single}/{single} models); {g_ho_rings}/{g_ho_rings} ({ho_rings}/{ho_rings}).",
+    ),
+    F("question", "surpriseA {miss_year} fly clock ticks below its floor"),
+    F("question", "test{g_ap_n} groups ({ap_n} models); {g_hap_n} ({hap_n}) held out."),
+    F(
+        "question",
+        "resultfailed{g_ap_address}% against the sign rules’ {g_ap_sign}% (models: {ap_address}% against {ap_sign}%); held out, {g_hap_address}% against {g_hap_sign}% ({hap_address}% against {hap_sign}%).",
     ),
     F("question", "test{small} small models; {ho_small} held out."),
     F("question", "Over half the new models land in follows ({r31_follows} in release 31)"),
-    F("question", "test{fp_filed} models; {ho_filed} held out."),
-    F("question", "resultfailed{ho_follows}/{ho_filed} follow: {ho_follows_pct}%."),
+    F("question", "test{g_fp_filed} groups ({fp_filed} models); {g_ho_filed} ({ho_filed}) held out."),
+    F(
+        "question",
+        "resultfailedModel by model, as the line was written, {ho_follows}/{ho_filed} follow: {ho_follows_pct}%. One per group, {g_ho_follows}/{g_ho_filed}: {g_ho_follows_pct}%.",
+    ),
+    F(
+        "question",
+        "that recount came after the result and {follows_still_fail} recounts still fail it (per lineage group, {lin_ho_follows} is {lin_half})",
+    ),
     F("question", "fail lineRows other than {electrons}."),
-    F("question", "testThe count; {toy_draws} toy circuits; {mixed_models} models."),
+    F("question", "testThe count; {toy_draws} toy circuits; {g_mixed} groups ({mixed_models} models)."),
     F("supplement", "lockThe {ho_listed} held-out models never reach the model."),
     F("supplement", "A model could read the {blind_n} follows traces blind"),
     F("question", "resultrejectedOrdering gives {ordered}."),
     F(
         "question",
-        "surpriseAll {toy_clocks} toy clocks run the self-feeding loop fast; real models only lean that way, {transit}.",
+        "surpriseAll {toy_clocks} toy clocks run the self-feeding loop fast; real models only lean that way, {g_transit} (models: {transit}).",
     ),
     F(
         "supplement",
         "{squares} squares and an element zero.A census of {usable} curated models from BioModels, one 2017 release",
     ),
-    F("supplement", "In {auto} models every switch has a self-feeding loop and every clock a brake."),
+    F("supplement", "In {g_auto} groups ({auto} models) every switch has a self-feeding loop and every clock a brake."),
     F("supplement", "{rt_blank}/{squares} squares blank"),
     # the essential-loops plan (Supplement F): the two numbers it starts from; its thresholds are hand notes below
     F("supplement", "where the raw address agrees in {fams_sits}/{fams}"),
@@ -990,19 +1160,19 @@ FACTS = [
     F("supplement", "Five drawings of one fly clock land at four addresses"),
     F(
         "supplement",
-        "six answers over {fp_filed} models, is the more plausible table; {fp_follows} sit in a catch-all row",
+        "six answers over {g_fp_filed} groups ({fp_filed} models), is the more plausible table; {g_fp_follows} sit in a catch-all row ({fp_follows} models)",
     ),
     F("question", "five models of one fly clock land at four addresses"),
-    F("question", "in {auto} models every switch has a self-feeding loop"),
+    F("question", "in {g_auto} groups ({auto} models) every switch has a self-feeding loop"),
     F(
         "question",
-        "in {ap_n} models, and {hap_n} newer ones, the square called the answer no better than the two sign rules",
+        "in {g_ap_n} groups ({ap_n} models), and {g_hap_n} newer ones ({hap_n}), the square called the answer no better than the two sign rules",
     ),
     F("question", "{rt_blank} of the {rt_total} running-total squares are blank"),
     F("question", "{ho_listed} newer models filled none"),
     F("question", "keep their square in {fams_sits}/{fams} families"),
-    F("question", "No blank squares: {fp_filed} models fill six rows"),
-    F("question", "which took half of {ho_filed} newer models"),
+    F("question", "No blank squares: {g_fp_filed} groups ({fp_filed} models) fill six rows"),
+    F("question", "which took half of {g_ho_filed} newer groups ({ho_filed} models)"),
     F("question", "Redrawn models keep what they do in {fams_does}/{fams} families"),
     F("question", "Redrawn models keep what they do in {fams_does}/{fams} families."),
     # 08 and the ledger
@@ -1011,7 +1181,7 @@ FACTS = [
         "line",
         "In {toy_draws} random circuits with one self-feeding loop and one brake, all {toy_clocks} that tick run the self-feeding loop fast",
     ),
-    F("line", "{transit}, too close to rule out chance"),
+    F("line", "{g_transit} (models: {transit}), too close to rule out chance"),
     F("supplement", "two loops show {kinds2} kinds of behaviour against 9 elements, three loops {kinds3} against 16"),
     F("supplement", "one loop shows {kinds1} against its 4, or {coarse1} once behaviours are merged"),
     F(
@@ -1028,11 +1198,11 @@ FACTS = [
     F("supplement", "all {close_patterns} arrow patterns checked"),
     F(
         "supplement",
-        "no exception in {auto} census models, nor in {ho_n} newer ones, where {ho_cands_word} candidates fell to a hand check",
+        "no exception in {g_auto} groups of census models ({auto} models), nor in {g_ho_n} newer ones ({ho_n}), where {ho_cands_word} candidates fell to a hand check",
     ),
     F(
         "supplement",
-        "The census agrees in all {single} rings single as drawn, {rings_hit}/{rings} counting rings the filters leave; no miss among {ho_rings} single rings in newer models",
+        "One per group, the census agrees in {g_single}/{g_single} rings single as drawn ({single}/{single} models) and {g_rings_hit}/{g_rings} counting rings the filters leave ({rings_hit}/{rings}); no miss among {g_ho_rings} single rings in newer models ({ho_rings})",
     ),
     F(
         "supplement",
@@ -1040,11 +1210,14 @@ FACTS = [
     ),
     F(
         "supplement",
-        "{ap_address}% against {ap_sign}% in {ap_n} models, {hap_address}% against {hap_sign}% in {hap_n} newer ones; {ho_listed} newer models",
+        "{g_ap_address}% against {g_ap_sign}% in {g_ap_n} groups ({ap_address}% against {ap_sign}% in {ap_n} models), {g_hap_address}% against {g_hap_sign}% in {g_hap_n} newer groups ({hap_address}% against {hap_sign}% in {hap_n} models); {ho_listed} newer models",
     ),
-    F("supplement", "The atlas: {fp_read}/{fp_models} models read"),
+    F("supplement", "The atlas: {g_fp_read}/{g_auto} groups read ({fp_read}/{fp_models} models)"),
     F("supplement", "up to {wire_max} wirings per answer"),
-    F("supplement", "of {ho_filed} newer models filed, {ho_follows} land in the catch-all"),
+    F(
+        "supplement",
+        "of {g_ho_filed} newer groups filed, {g_ho_follows} land in the catch-all ({ho_follows}/{ho_filed} models, over half, so the fail line fell as written; per group it would pass, a recount made after the result; per lineage group, {lin_ho_follows})",
+    ),
     F(
         "supplement",
         "{robust} returns within 0.5% that survive redrawn rates, {robust_exact} of them exact to one part in a million",
@@ -1053,13 +1226,13 @@ FACTS = [
     F("supplement", "(all {toy_clocks} clocks)"),
     F(
         "supplement",
-        "a strong check for clocks ({cl_expected} expected by chance among the models with no brake, none seen) and a weak one for switches ({sw_expected} expected); run backwards, {sw_beh}/{sw_with} self-feeding models switch and {cl_beh}/{cl_with} with a brake tick",
+        "a strong check for clocks ({g_cl_expected} expected by chance among those with no brake, none seen; {cl_expected} over every model) and a weak one for switches ({g_sw_expected} expected; {sw_expected}); run backwards, {g_sw_beh}/{g_sw_with} self-feeding groups switch and {g_cl_beh}/{g_cl_with} with a brake tick (models: {sw_beh}/{sw_with} and {cl_beh}/{cl_with})",
     ),
     F(
         "supplement",
         "Against it: the loose reading’s fill at zero rests on {models_zero} models, {volt_half} of them oscillating voltages read at one moment",
     ),
-    F("supplement", "{transit}, not significant"),
+    F("supplement", "{g_transit} (models: {transit}), not significant"),
     # supplements
     F("supplement", "{rep_species} molecules (three RNAs and three proteins) and {rep_reactions} reactions."),
     F("supplement", "It ticks from all {rep_ticks_all} starts."),
@@ -1105,15 +1278,21 @@ FACTS = [
     ),
     F(
         "supplement",
-        "The {mem} that hold two states all have a self-feeding loop; the {clk} that tick all have a brake.",
+        "They fall into {g_auto} groups of related models (one paper, one set of equations or one named family), and a count of evidence takes one model per group. No model breaks either rule: every one that holds two states has a self-feeding loop ({g_mem} groups; {mem} models) and every one that ticks has a brake ({g_clk} groups; {clk} models).",
     ),
-    F("supplement", "On the {single} that are single rings before and after, the floor calls all {single}"),
+    F(
+        "supplement",
+        "On the rings that are single before and after, the floor calls {g_single}/{g_single} counted one per group, all {single} of the {single} models",
+    ),
     F(
         "supplement",
         "Gardner’s toggle has gain {toggle_tip} at its tipping point and {toggle_rest} at its two stable states.",
     ),
-    F("supplement", "{exact}/{settling} models show one."),
-    F("supplement", "{robust} models are robust, {band} of them in rows one to three: {band_list}."),
+    F("supplement", "Counted one per group, {g_exact}/{g_settling} show one ({exact}/{settling} models)."),
+    F(
+        "supplement",
+        "{robust} models are robust, from {g_robust} groups, {band} of them in rows one to three: {band_list}.",
+    ),
 ]
 
 # Known slips: a number that is right next to a label that is wrong. Each pattern must never match again.
@@ -1229,9 +1408,6 @@ NUMBER = re.compile(r"\d")
 
 # Sentences with a number that is neither computed nor cited in the same paragraph, each read by hand.
 HAND = {
-    "Counted one per group, the sign rules still show no exception": "audit: results/DATASHEET.md section 9: sign rules, release 31, 0 in 294 with one model per publication group; gain 7 of 7; address verdict FAIL in 10 of 10 recounts",
-    "Nor are entries de-duplicated": "audit: results/DATASHEET.md sections 7 and 9 (data_audit.py): 253 of 613 in publication groups of two or more; sign rules 0 in 294 with one model per publication group; no gain or address verdict changes",
-    "counted one per group of related models": "audit: results/DATASHEET.md, key findings: the hold-out follows line passes in 6 of 10 grouped recounts",
     "more than 3,500 tested links": "cited [157] in the same sentence (abstract read 2026-11-29: more than 3,500 potential connections for 30 genes)",
     "left to right1proved": "label: Figure 13's evidence key, its four steps numbered 1 to 4",
     "from its first idea to 2026": "date: the timeline of Figure S4 ends in the year of writing",

@@ -39,6 +39,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / 'results'
 sys.path.insert(0, str(ROOT / 'analysis'))
 import address_predicts as AP  # noqa: E402  the address test's own code, reused unchanged
+import audit as AU  # noqa: E402  the chance check on the sign rules (rules), reused unchanged
+from groups import members, one_per_group  # noqa: E402  one home for the group helpers
 
 OUT_JSON = RES / 'data_audit.json'
 OUT_SHEET = RES / 'DATASHEET.md'
@@ -244,18 +246,6 @@ class Groups:
         for m, r in roots.items():
             low[r] = min(low.get(r, m), m)
         return {m: low[r] for m, r in roots.items()}
-
-
-def members(label: dict[str, str], scope: Iterable[str]) -> dict[str, list[str]]:
-    out: dict[str, list[str]] = collections.defaultdict(list)
-    for m in sorted(scope):
-        out[label[m]].append(m)
-    return dict(out)
-
-
-def one_per_group(label: dict[str, str], scope: Iterable[str]) -> list[str]:
-    """The lowest model id of each group inside the scope."""
-    return sorted(v[0] for v in members(label, scope).values())
 
 
 # ---------------------------------------------------------------- reading the SBML files
@@ -1478,6 +1468,134 @@ def speed_order_recount(labels: dict[str, dict[str, str]]) -> dict[str, Any]:
     return out
 
 
+# ---------------------------------------------------------------- the page's counts, by group
+def stage_models(s: str) -> dict[str, list[str]]:
+    """The model ids at each step of the funnel, read from the records funnel() counts (main() asserts they agree)."""
+    pre = PREFIX[s]
+    S = jl(RES / f'{pre}structure_traj.jsonl')
+    D = jl(RES / f'{pre}dynamics.jsonl')
+    F = jd(RES / ('fingerprints.json' if s == 'r31' else 'holdout_fingerprints.json'))['models']
+    ok = [r for r in S if r.get('status') == 'ok']
+    complete = [r for r in ok if (r.get('defs') or {}).get('ref24_rank', {}).get('complete')]
+    own = [d for d in D if d.get('status') == 'ok' and d.get('forced') is False]
+    read_atlas = [m for m in F if m.get('status') == 'ok']
+    filed = [m for m in read_atlas if m.get('row') != 'flat']
+    return {
+        'files on disk': sorted(p.stem for p in FOLDERS[s].glob('*.xml')),
+        'read as equations': [r['model'] for r in ok],
+        'every loop listed': [r['model'] for r in complete],
+        'one to three loops': [r['model'] for r in complete if 1 <= r['defs']['ref24_rank']['c'] <= 3],
+        'run on their own': [d['model'] for d in own],
+        'behaviour labelled': [d['model'] for d in own if d.get('behaviours')],
+        'atlas read': [m['model'] for m in read_atlas],
+        'atlas flat': [m['model'] for m in read_atlas if m.get('row') == 'flat'],
+        'atlas filed': [m['model'] for m in filed],
+        'address test': [m['model'] for m in filed if m.get('address') and 1 <= m['address'][0] <= 3],
+    }
+
+
+def page_counts(labels: dict[str, dict[str, str]]) -> dict[str, Any]:
+    """Every count the essay quotes as independent evidence, beside its number of groups (publication and lineage).
+
+    A rate or a test is recounted on one model per group, the lowest BioModels id of each. Counts that need only one
+    case (a square is filled, a rule has an exception) are not here: the page keeps every model for those."""
+    two = {g: labels[g] for g in ('publication', 'lineage')}
+
+    def by(ms: Iterable[str]) -> dict[str, int]:
+        ms = list(ms)
+        return {'models': len(ms), **{f'{g} groups': len(members(lab, ms)) for g, lab in two.items()}}
+
+    stages = {s: stage_models(s) for s in ('r31', 'holdout')}
+    out: dict[str, Any] = {
+        'funnel': {s: {k: by(v) for k, v in stages[s].items()} for s in stages},
+        'both sets': {
+            k: by(stages['r31'][k] + stages['holdout'][k])
+            for k in ('read as equations', 'behaviour labelled', 'atlas filed', 'address test')
+        },
+    }
+    # the sign rules and their chance check (audit.rules), on one model per group
+    out['sign rules'] = {}
+    out['atlas rows'] = {}
+    out['table cells'] = {}
+    out['rings the filters leave'] = {}
+    for s in ('r31', 'holdout'):
+        pre = PREFIX[s]
+        S = {r['model']: r for r in jl(RES / f'{pre}structure_traj.jsonl')}
+        D = {r['model']: r for r in jl(RES / f'{pre}dynamics.jsonl')}
+        auto = stages[s]['behaviour labelled']
+        published = AU.rules(S, D)
+        assert published['autonomous'] == len(auto), (s, published['autonomous'], len(auto))
+        out['sign rules'][s] = {'as published': published}
+        for g, lab in two.items():
+            reps = set(one_per_group(lab, auto))
+            out['sign rules'][s][f'one per {g} group'] = AU.rules(S, {m: d for m, d in D.items() if m in reps})
+        # the atlas: models read, flat, and each row's sign rule, one per group
+        F = jd(RES / ('fingerprints.json' if s == 'r31' else 'holdout_fingerprints.json'))['models']
+        row_of = {m['model']: m['row'] for m in F if m.get('status') == 'ok' and m.get('row') != 'flat'}
+
+        def rule_met(ms: Sequence[str], row_of: dict[str, str] = row_of, S: dict[str, dict] = S) -> dict[str, Any]:
+            tick = [m for m in ms if row_of[m] == 'ticks']
+            mem = [m for m in ms if row_of[m] == 'remembers']
+            return {
+                'ticks': len(tick),
+                'ticks with a brake': sum(1 for m in tick if S[m].get('plain_negative')),
+                'remembers': len(mem),
+                'remembers with a self-feeding loop': sum(
+                    1 for m in mem if S[m].get('plain_positive') or S[m].get('refined_positive')
+                ),
+            }
+
+        out['atlas rows'][s] = {'as published': rule_met(sorted(row_of))}
+        for g, lab in two.items():
+            out['atlas rows'][s][f'one per {g} group'] = rule_met(one_per_group(lab, row_of))
+        # the table: each (loops, brakes, running totals) cell of the strict reading, element zero included
+        cells: dict[str, list[str]] = collections.defaultdict(list)
+        for m in stages[s]['every loop listed']:
+            d = S[m]['defs']['ref24_rank']
+            if d['c'] <= 3:
+                cells[str((d['c'], d['k'], d['j']))].append(m)
+        out['table cells'][s] = {k: by(v) for k, v in sorted(cells.items())}
+        # the gain floor on every ring the census's filters leave (Supplement E's table), not only rings single as drawn
+        T = jd(RES / ('truth_tests.json' if s == 'r31' else 'holdout_truth_tests.json'))
+        rings = {r['model']: r for r in T['gain_brake'] if r.get('status') == 'ok' and r.get('G') is not None}
+
+        def called(ms: Sequence[str], rings: dict[str, dict] = rings) -> dict[str, int]:
+            hit = [m for m in ms if rings[m]['ticks'] == (rings[m]['G'] > rings[m]['threshold'])]
+            return {'rings': len(ms), 'called': len(hit)}
+
+        out['rings the filters leave'][s] = {'as published': called(sorted(rings))}
+        for g, lab in two.items():
+            out['rings the filters leave'][s][f'one per {g} group'] = called(one_per_group(lab, rings))
+    # the step test (truth_tests.json step) and its robust returns (robust_return.json), release 31
+    T = jd(RES / 'truth_tests.json')
+    settling = {r['model']: r for r in T['step'] if r['status'] == 'ok'}
+    robust = [m['model'] for m in jd(RES / 'robust_return.json') if any(q['robust'] for q in m['pairs'])]
+    band = [m['model'] for m in jd(RES / 'robust_return.json') if m['model'] in robust and 1 <= (m['loops'] or 0) <= 3]
+    out['step test'] = {
+        'as published': {'settling': len(settling), 'exact': sum(1 for r in settling.values() if r['exact_returns'])}
+    }
+    for g, lab in two.items():
+        reps = one_per_group(lab, settling)
+        out['step test'][f'one per {g} group'] = {
+            'settling': len(reps),
+            'exact': sum(1 for m in reps if settling[m]['exact_returns']),
+        }
+    out['step test']['robust returns'] = by(robust)
+    out['step test']['robust returns, one to three loops'] = by(band)
+    # the speed-order test's pool (nesting.json census)
+    N = jd(RES / 'nesting.json')['census']
+    timed = [
+        r['model']
+        for r in N['models']
+        if r.get('faster_transit') in ('amplifying', 'braking') and not r['forced'] and r['behaviours']
+    ]
+    out['speed order'] = {
+        'mixed two-loop models': by(r['model'] for r in N['models']),
+        'timed, unforced, not tied': by(timed),
+    }
+    return out
+
+
 # ---------------------------------------------------------------- assumptions and their history
 def git(*args: str) -> str:
     try:
@@ -2283,6 +2401,77 @@ def datasheet(a: dict[str, Any]) -> str:
     w('')
     w('All recounts, author-year included, are in [grouped recounts] and [headline moves].')
     w('')
+    pc = a['page counts by group']
+    w('### Counts the essay quotes, by group\n')
+    w(
+        'The essay leads with one model per publication group wherever a count stands for independent evidence (a rate, '
+        'a share, a test, the n behind "no exception") and gives the model count beside it. It keeps every model where '
+        'one case is enough: whether a square is filled, whether a rule has an exception, one system at several '
+        'addresses. This grouping was chosen on 2026-11-29, after every result here was known [page counts by group].'
+    )
+    w('')
+    w(
+        '| step | release 31 models | publication groups | lineage groups | hold-out models | publication groups | lineage groups |'
+    )
+    w('|---|---|---|---|---|---|---|')
+    for k in pc['funnel']['r31']:
+        r, h = pc['funnel']['r31'][k], pc['funnel']['holdout'][k]
+        w(
+            f'| {k} | {r["models"]} | {r["publication groups"]} | {r["lineage groups"]} | '
+            f'{h["models"]} | {h["publication groups"]} | {h["lineage groups"]} |'
+        )
+    w('')
+    for k, b in pc['both sets'].items():
+        w(
+            f'- Both sets together, {k}: {b["models"]} models in {b["publication groups"]} publication groups '
+            f'({b["lineage groups"]} lineage groups); a group that spans the two sets counts once.'
+        )
+    for st, name in (('r31', 'Release 31'), ('holdout', 'Hold-out')):
+        for g in ('as published', 'one per publication group', 'one per lineage group'):
+            x = pc['sign rules'][st][g]
+            sw, cl = x['switch'], x['clock']
+            w(
+                f'- {name}, sign rules, {g}: {x["autonomous"]} models; {sw["behaving"]} hold two states, '
+                f'{sw["behaving_without_loop"]} of them without a self-feeding loop ({sw["models_without"]} models have '
+                f'none; {sw["expected_without_by_chance"]:.2f} expected by chance, P(none) {sw["p_none_by_chance"]:.3g}); '
+                f'{cl["behaving"]} tick, {cl["behaving_without_loop"]} of them without a brake ({cl["models_without"]} '
+                f'models have none; {cl["expected_without_by_chance"]:.2f} expected, P(none) {cl["p_none_by_chance"]:.3g}). '
+                f'Backwards: {sw["behaving_with_loop"]} of {sw["models_with_loop"]} with a self-feeding loop switch, '
+                f'{cl["behaving_with_loop"]} of {cl["models_with_loop"]} with a brake tick.'
+            )
+        for g in ('as published', 'one per publication group', 'one per lineage group'):
+            x, y = pc['atlas rows'][st][g], pc['rings the filters leave'][st][g]
+            w(
+                f'- {name}, {g}: atlas ticks row {x["ticks with a brake"]} of {x["ticks"]} with a brake, remembers row '
+                f'{x["remembers with a self-feeding loop"]} of {x["remembers"]} with a self-feeding loop; gain floor on '
+                f'rings the filters leave, {y["called"]} of {y["rings"]} called.'
+            )
+    stp = pc['step test']
+    w(
+        '- Step test, exact returns among settling models: '
+        + '; '.join(
+            f'{g}: {stp[g]["exact"]} of {stp[g]["settling"]}'
+            for g in ('as published', 'one per publication group', 'one per lineage group')
+        )
+        + f'. Robust returns: {stp["robust returns"]["models"]} models in {stp["robust returns"]["publication groups"]} '
+        f'publication groups; in rows one to three, {stp["robust returns, one to three loops"]["models"]} in '
+        f'{stp["robust returns, one to three loops"]["publication groups"]}.'
+    )
+    so = pc['speed order']
+    w(
+        f'- Speed order: {so["mixed two-loop models"]["models"]} mixed two-loop models in '
+        f'{so["mixed two-loop models"]["publication groups"]} publication groups; {so["timed, unforced, not tied"]["models"]} '
+        f'timed in {so["timed, unforced, not tied"]["publication groups"]}.'
+    )
+    w('')
+    w('Table squares, strict reading (loops, brakes, running totals): models, then publication groups.\n')
+    for st, name in (('r31', 'Release 31'), ('holdout', 'Hold-out')):
+        w(
+            f'- {name}: '
+            + ', '.join(f'{k} {v["models"]} / {v["publication groups"]}' for k, v in pc['table cells'][st].items())
+            + '.'
+        )
+    w('')
     w('## 10. Where the files disagree\n')
     w(
         f'Every pair of files that should agree was compared: {len(a["cross checks"])} checks, {len(a["disagreements"])} disagree '
@@ -2428,10 +2617,28 @@ def main(jobs: int = 8) -> None:
         'leakage': lk,
         'shift': shift(table, imb),
         'grouped recounts': rec,
+        'page counts by group': page_counts(labels_all),
         'assumptions': assumptions(),
         'models': table,
     }
     audit['cross checks'] = cross_checks(sbml)
+    for m, row in table.items():
+        row['group'] = {g: labels_all[g][m] for g in ('publication', 'lineage')}
+    for st in ('r31', 'holdout'):  # stage_models() and funnel() read the same records two ways; they must agree
+        f, pc = audit['funnel'][st], audit['page counts by group']['funnel'][st]
+        for a_key, b_key in (
+            ('read as equations (status ok)', 'read as equations'),
+            ('every loop listed (defs.ref24_rank.complete)', 'every loop listed'),
+            ('one to three loops', 'one to three loops'),
+            ('run on their own (status ok, forced false)', 'run on their own'),
+            ('match a behaviour label (behaviours not empty)', 'behaviour labelled'),
+            ('atlas read (status ok)', 'atlas read'),
+            ('atlas flat (no 20% step moves any molecule by 5%)', 'atlas flat'),
+            ('atlas filed in a row', 'atlas filed'),
+            ('address test scope (1 to 3 loops)', 'address test'),
+        ):
+            assert f[a_key]['n'] == pc[b_key]['models'], (st, a_key, f[a_key]['n'], pc[b_key]['models'])
+        assert f['files on disk'] == pc['files on disk']['models']
     audit['disagreements'] = [c for c in audit['cross checks'] if not c['agree']]
     audit['headline moves'] = moves(rec)
     audit['verdicts under grouping'] = verdicts(rec)

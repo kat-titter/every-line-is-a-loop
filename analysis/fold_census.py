@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / 'analysis'))
 import table_figures as TF  # noqa: E402
 import loop_morph as LM  # noqa: E402
 from build_post import code_line  # noqa: E402
+import groups as GR  # noqa: E402  one model per group of related models
 
 BUILD = ROOT / 'build' / 'count-the-elements.html'
 ESSAY = ROOT / 'every-line-is-a-loop.html'
@@ -373,7 +374,30 @@ def truth_numbers() -> dict:
     robust = [m for m in R if any(q['robust'] for q in m['pairs'])]
     band = [m for m in robust if 1 <= (m['loops'] or 0) <= 3]
     assert all(m['running_totals'] == 0 for m in band)
+    # one model per group of related models: the n behind each rate and each "no exception" (groups.py)
+    auto = [d['model'] for d in D if d.get('status') == 'ok' and not d.get('forced') and d.get('behaviours')]
+    assert len(auto) == ru['autonomous']
+    beh = {d['model']: d['behaviours'] for d in D if d['model'] in set(auto)}
+    one = GR.firsts(auto)
+    g_single = GR.firsts(r['model'] for r in single)
+    g_rings = GR.firsts(r['model'] for r in rings)
+    hit = {r['model'] for r in above + below}
+    g_settling = GR.firsts(r['model'] for r in ok)
+    exact_ids = {r['model'] for r in exact}
+    grouped = dict(
+        auto=len(one),
+        mem=sum(1 for m in one if 'multistable' in beh[m]),
+        clk=sum(1 for m in one if 'oscillating' in beh[m]),
+        single=len(g_single),
+        single_hit=sum(1 for m in g_single if m in hit),
+        rings=len(g_rings),
+        rings_hit=sum(1 for m in g_rings if m in hit),
+        settling=len(g_settling),
+        exact=sum(1 for m in g_settling if m in exact_ids),
+        robust=GR.count(m['model'] for m in robust),
+    )
     return dict(
+        g=grouped,
         run=run,
         auto=ru['autonomous'],
         mem=ru['memory'],
@@ -527,18 +551,18 @@ def truth_supp(cite: object) -> str:
             ('written by', ['analysis/fold_census.py']),
         ),
         '<h3>The kind of loop sets what a circuit can do</h3>',
-        f'<p>Of the {N["run"]} models that run on their own, the {N["auto"]} that match a behaviour label were checked against both rules on their own sign graphs, read where each model runs, with no filters. The {N["mem"]} that hold two states all have a self-feeding loop; the {N["clk"]} that tick all have a brake.</p>',
+        f'<p>Of the {N["run"]} models that run on their own, the {N["auto"]} that match a behaviour label were checked against both rules on their own sign graphs, read where each model runs, with no filters. They fall into {N["g"]["auto"]} groups of related models (one paper, one set of equations or one named family), and a count of evidence takes one model per group. No model breaks either rule: every one that holds two states has a self-feeding loop ({N["g"]["mem"]} groups; {N["mem"]} models) and every one that ticks has a brake ({N["g"]["clk"]} groups; {N["clk"]} models).</p>',
         '<h3>Its strength decides whether it does</h3>',
         '<p>For a single loop, gain is the product of its arrows&#8217; strengths over the product of its molecules&#8217; own decay rates, read from the Jacobian <i>J</i> at a steady state:</p>',
         G,
         f'<p>A braking ring of <i>n</i> steps can leave its steady state only if <i>G</i> &gt; sec(&#960;/<i>n</i>)<sup><i>n</i></sup> {cite(70)}; a self-feeding ring&#8217;s steady state is a tipping point exactly when <i>G</i> &gt; 1 {cite(71)}. The test reads <i>G</i> at each model&#8217;s own steady state, found by running it and, for a switch&#8217;s tipping point, by bisection between its two stable states. Loops through one molecule are left out, since their self-effect and their decay share one Jacobian entry. The one-ring models with a measurable gain, the gain each needs, and what each does at published rates:</p>',
         f'<table class="key" style="overflow-wrap: anywhere"><tr><th>Model</th><th>Gain</th><th>Needs</th><th>Does</th></tr>{tr}</table>',
-        f'<p>{multi}. On the {len(N["single"])} that are single rings before and after, the floor calls all {len(N["s_above"]) + len(N["s_below"])}; {WORDS[len(N["two_step"])]} of them are two-step rings, whose floor is infinite, so they cannot tick at any gain. Gardner&#8217;s toggle has gain {N["tip"]:.2f} at its tipping point and {N["rest"][0]:.3f} and {N["rest"][1]:.2f} at its two stable states. McClean&#8217;s 2007 crosstalk model also holds two states, with five loops before filtering, outside the one-ring result.</p>',
+        f'<p>{multi}. On the rings that are single before and after, the floor calls {N["g"]["single_hit"]}/{N["g"]["single"]} counted one per group, all {len(N["s_above"]) + len(N["s_below"])} of the {len(N["single"])} models; {WORDS[len(N["two_step"])]} of the {len(N["single"])} are two-step rings, whose floor is infinite, so they cannot tick at any gain. Gardner&#8217;s toggle has gain {N["tip"]:.2f} at its tipping point and {N["rest"][0]:.3f} and {N["rest"][1]:.2f} at its two stable states. McClean&#8217;s 2007 crosstalk model also holds two states, with five loops before filtering, outside the one-ring result.</p>',
         '<h3>Redrawn systems keep behaviour more often than element</h3>',
         '<p>Five families draw one system at different detail. &#8220;Does&#8221; compares what the models do at published rates; &#8220;place&#8221; compares their element (loops, brakes, running totals). Smallbone&#8217;s four colon-crypt versions are left out, because each adds mechanisms rather than detail.</p>',
         f'<table class="key"><tr><th>Family</th><th>Models</th><th>Does</th><th>Place</th></tr>{fam}</table>',
         '<h3>A 20% step finds the circuits that return exactly</h3>',
-        f'<p>Each global parameter of every settling model (local parameters promoted to global) was raised by 20%. An exact return is a level that moves by more than 5% and comes back to within 0.5% while other levels stay moved by more than 5%. {N["exact"]}/{N["settling"]} models show one. Each hit was rerun under 5 random redraws of all other parameters, each scaled by 10<sup>U(&#8722;0.15, 0.15)</sup>; it counts as robust when it returns in every redraw that settles, at least 3. {len(N["robust"])} models are robust, {len(N["band"])} of them in rows one to three: {band}. The census&#8217;s loop reading marks no running total in any of them. A wiring with no loop around the push can also return exactly {cite(50)}, so each needs its wiring traced by hand.</p>',
+        f'<p>Each global parameter of every settling model (local parameters promoted to global) was raised by 20%. An exact return is a level that moves by more than 5% and comes back to within 0.5% while other levels stay moved by more than 5%. Counted one per group, {N["g"]["exact"]}/{N["g"]["settling"]} show one ({N["exact"]}/{N["settling"]} models). Each hit was rerun under 5 random redraws of all other parameters, each scaled by 10<sup>U(&#8722;0.15, 0.15)</sup>; it counts as robust when it returns in every redraw that settles, at least 3. {len(N["robust"])} models are robust, from {N["g"]["robust"]} groups, {len(N["band"])} of them in rows one to three: {band}. The census&#8217;s loop reading marks no running total in any of them. A wiring with no loop around the push can also return exactly {cite(50)}, so each needs its wiring traced by hand.</p>',
         '</div>',
         '</details>',
     ]
@@ -556,6 +580,18 @@ def nesting_figure() -> tuple[str, dict]:
     cen = res['census']['transit_time']
     ta, na = cen['table']['amplifying']['keeps time'], cen['table']['amplifying']['does not']
     tb, nb = cen['table']['braking']['keeps time'], cen['table']['braking']['does not']
+    # the same table on one model per group of related models (groups.py), the count that stands for evidence
+    timed = {
+        r['model']: r
+        for r in res['census']['models']
+        if r.get('faster_transit') in ('amplifying', 'braking') and not r['forced'] and r['behaviours']
+    }
+    assert sum(1 for r in timed.values() if r['faster_transit'] == 'amplifying') == ta + na, 'timed models moved'
+    one = [timed[m] for m in GR.firsts(timed)]
+    ga = sum(1 for r in one if r['faster_transit'] == 'amplifying' and r['keeps_time'])
+    gna = sum(1 for r in one if r['faster_transit'] == 'amplifying' and not r['keeps_time'])
+    gb = sum(1 for r in one if r['faster_transit'] == 'braking' and r['keeps_time'])
+    gnb = sum(1 for r in one if r['faster_transit'] == 'braking' and not r['keeps_time'])
     alt = res['census']['arrow_strength']['table']  # the other way of timing the loops, reported beside the first
     xa, xna, xb, xnb = (
         alt['amplifying']['keeps time'],
@@ -602,12 +638,13 @@ def nesting_figure() -> tuple[str, dict]:
         f'Of {draws} random draws, {tick_a} tick with the self-feeding loop fast; swap the speeds and {tick_b} do.',
     )
     ev3 = svg(
-        dots(12, 'self-feeding', ta + na, ta, f'{ta}/{ta + na}', 130, 9.5, 3.6)
-        + dots(32, 'brake', tb + nb, tb, f'{tb}/{tb + nb}', 130, 9.5, 3.6)
-        + mono(0, 56, f'timed by their arrows: {xa}/{xa + xna} vs {xb}/{xb + xnb}'),
-        62,
-        f'Real two-loop circuits, timed by the molecules each loop keeps to itself: {ta} of {ta + na} tick where the self-feeding loop is faster, {tb} of {tb + nb} where the brake is. '
-        f'Timed by their arrows: {xa} of {xa + xna} against {xb} of {xb + xnb}, no lean.',
+        dots(12, 'self-feeding', ga + gna, ga, f'{ga}/{ga + gna}', 130, 9.5, 3.6)
+        + dots(32, 'brake', gb + gnb, gb, f'{gb}/{gb + gnb}', 130, 9.5, 3.6)
+        + mono(0, 56, f'every model: {ta}/{ta + na} vs {tb}/{tb + nb}')
+        + mono(0, 72, f'every model, timed by arrows: {xa}/{xa + xna} vs {xb}/{xb + xnb}'),
+        78,
+        f'Real two-loop circuits, one per group of related models, timed by the molecules each loop keeps to itself: {ga} of {ga + gna} tick where the self-feeding loop is faster, {gb} of {gb + gnb} where the brake is. '
+        f'Over every model, {ta} of {ta + na} against {tb} of {tb + nb}. Timed by their arrows, every model: {xa} of {xa + xna} against {xb} of {xb + xnb}, no lean.',
     )
     rows_html = [
         ('<span class="v">&#10007; no</span>', 'Speed order is the missing factor of two', ev1),
@@ -631,12 +668,16 @@ def nesting_figure() -> tuple[str, dict]:
         '<span><svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><rect x="1" y="3" width="20" height="6" rx="1.5" fill="var(--paper)" stroke="var(--muted)" stroke-width="1"/></svg>what doubling needs</span>'
         '<span><svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><rect x="1" y="3" width="20" height="6" rx="1.5" fill="var(--ink)"/></svg>what speed order gives</span></p>'
         '<p class="key-t">circuits</p><p class="keyrow">'
-        '<span><svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.6" fill="var(--paper)" stroke="var(--muted)" stroke-width="1"/></svg>a draw or a model</span>'
+        '<span><svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.6" fill="var(--paper)" stroke="var(--muted)" stroke-width="1"/></svg>a draw, or a group of related models</span>'
         '<span><svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="3.6" fill="var(--accent)" stroke="var(--accent-text)" stroke-width="1"/></svg>ticks</span></p>'
     )
     return out, {
         'tick_a': tick_a,
         'draws': draws,
+        'ga': ga,
+        'gna': gna,
+        'gb': gb,
+        'gnb': gnb,
         'ta': ta,
         'na': na,
         'tb': tb,

@@ -29,6 +29,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'analysis'))
 import bio_figures as BF  # noqa: E402
+import groups as GR  # noqa: E402  one model per group of related models
 import interactive as IA  # noqa: E402
 
 PAGE = ROOT / 'every-line-is-a-loop.html'
@@ -1417,13 +1418,14 @@ ATLAS_GLYPH = {
     'rings': IA.TRACE['rings, then settles'],
     'follows': 'M1 12H8C11 4 14 4 31 4',
 }
-ATLAS_RULE = {'ticks': ('-', 'have a brake'), 'remembers': ('+', 'have a self-feeding loop')}
+ATLAS_RULE = {'ticks': ('-', 'has a brake'), 'remembers': ('+', 'has a self-feeding loop')}
 
 
 def fig_atlas() -> str:
-    """One row per answer: how many models give it (one lime square each), how many different wirings (loop
-    addresses) among them, and, where a theorem applies, how many members meet it. An HTML table so it reflows on a
-    phone. From results/fingerprints.json and the census's loop records."""
+    """One row per answer: how many groups of related models give it (one lime square each, the model count in
+    brackets), how many different wirings (loop addresses) among its models, and, where a theorem applies, that every
+    member meets it. An HTML table so it reflows on a phone. From results/fingerprints.json, the census's loop records
+    and the groups of results/data_audit.json."""
     F = json.loads((ROOT / 'results' / 'fingerprints.json').read_text())
     S = {}
     for l in open(ROOT / 'results' / 'r31_structure_traj.jsonl'):
@@ -1432,6 +1434,9 @@ def fig_atlas() -> str:
             S[r['model']] = r
     rows = ['ticks', 'remembers', 'returns exactly', 'returns partly', 'rings', 'follows']
     ok = [m for m in F['models'] if m.get('status') == 'ok' and m.get('row') in rows]
+    # a row's size as evidence: one model per group of related models, filed by that model's own answer, so the six
+    # rows add up to the groups filed (results/data_audit.json, atlas rows, one per publication group)
+    one = set(GR.firsts(m['model'] for m in ok))
     body = ''
     for r in rows:
         mem = [m for m in ok if m['row'] == r]
@@ -1440,7 +1445,8 @@ def fig_atlas() -> str:
             f'<svg class="gl" width="40" height="20" viewBox="0 0 32 16" aria-hidden="true"><path d="{ATLAS_GLYPH[r]}" '
             'fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/></svg>'
         )
-        squares = ''.join('<i></i>' for _ in mem)
+        n_groups = sum(1 for m in mem if m['model'] in one)
+        squares = ''.join('<i></i>' for _ in range(n_groups))
         if r in ATLAS_RULE:
             sign, word = ATLAS_RULE[r]
             key = 'plain_negative' if sign == '-' else 'plain_positive'
@@ -1449,15 +1455,17 @@ def fig_atlas() -> str:
                 for m in mem
                 if S.get(m['model'], {}).get(key) or (sign == '+' and S.get(m['model'], {}).get('refined_positive'))
             )
-            rule = f'{met}/{len(mem)} {word}'
+            assert met == len(mem), f'{r}: {len(mem) - met} members break the sign rule'
+            rule = f'every one {word}'  # an exception needs only one case, so the rule is read on every model
         else:
             rule = ''
         body += (
             f'<tr><th scope="row">{glyph}{r}</th><td class="sq"><span class="squares">{squares}</span>'
-            f'<span class="n">{len(mem)}</span></td><td class="n">{len(addrs) if addrs else "&#8211;"}</td><td class="rule">{rule}</td></tr>'
+            f'<span class="n">{n_groups} <span class="raw">({len(mem)})</span></span></td>'
+            f'<td class="n">{len(addrs) if addrs else "&#8211;"}</td><td class="rule">{rule}</td></tr>'
         )
     return (
-        '<table class="atlas"><thead><tr><th scope="col">answer</th><th scope="col">models</th>'
+        '<table class="atlas"><thead><tr><th scope="col">answer</th><th scope="col">groups (models)</th>'
         '<th scope="col">wirings</th><th scope="col">rule</th></tr></thead><tbody>' + body + '</tbody></table>'
     )
 

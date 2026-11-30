@@ -813,7 +813,7 @@ window.ElCard = (function () {
     }
     return '<svg width="140" height="' + H + '" viewBox="0 0 140 ' + H + '" aria-hidden="true">' + out + nodes + '</svg>';
   }
-  var STATUS = {found: function (e) { return e.count + (e.count === 1 ? ' curated model' : ' curated models'); },
+  var STATUS = {found: function (e) { return (e.groups === e.count ? '' : e.groups + (e.groups === 1 ? ' group, ' : ' groups, ')) + e.count + (e.count === 1 ? ' curated model' : ' curated models'); },
                 known: function () { return 'known from experiments'; }, candidate: function (e) { return e.note || 'candidates to check'; },
                 blank: function () { return 'not found yet'; }};
   function html(e) {
@@ -866,8 +866,12 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
     The second y axis (pt-y2) is drawn only where the 3-loop block wraps onto its own line, on a phone."""
     by = {(e['n'], e['k'], e['j']): e for e in elements}
 
+    def counted(e):
+        """A tile's count: groups of related models, then every model in brackets where the two differ."""
+        return str(e['groups']) + (f'<i>({e["count"]})</i>' if e['count'] != e['groups'] else '')
+
     def tile(e):
-        bottom = str(e['count']) if e['status'] == 'found' else '?'
+        bottom = counted(e) if e['status'] == 'found' else '?'
         pred = e['predicted'] and e['status'] != 'found'
         return (
             f'<button type="button" class="pt-el pt-{e["status"]}" data-i="{elements.index(e)}" '
@@ -905,12 +909,12 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
     keybox = (
         '<div class="pt-keybox"><p class="pt-h"><b>how to read a tile</b></p><div class="pt-anat">'
         f'<span class="pt-el pt-found pt-big" aria-hidden="true"><span class="pt-n">{s8["num"]}</span><span class="pt-sig">{s8["sigShort"]}</span>'
-        f'<span class="pt-sym pt-sample">{s8["symHtml"]}</span><span class="pt-tr">{trace_svg(s8["traces"][0])}</span><span class="pt-c">{s8["count"]}</span></span>'
+        f'<span class="pt-sym pt-sample">{s8["symHtml"]}</span><span class="pt-tr">{trace_svg(s8["traces"][0])}</span><span class="pt-c">{counted(s8)}</span></span>'
         '<span class="pt-a" style="top: 0">element number</span>'
         '<span class="pt-a" style="top: 18px"><span class="sp">+</span> self-feeding, <span class="sn">&#8722;</span> brake, &#8747; running total</span>'
         f'<span class="pt-a" style="top: 42px">symbol: {s8["sym"]}, {s8["name"]}</span>'
         '<span class="pt-a" style="top: 74px">what it does (dashed: predicted)</span>'
-        '<span class="pt-a" style="top: 108px">curated models found (? if none yet)</span></div></div>'
+        '<span class="pt-a" style="top: 108px">groups found (models); ? if none yet</span></div></div>'
     )
     blocks.insert(3, keybox)
     html_ = ''.join(blocks)
@@ -953,7 +957,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
     )
     tile = lambda cls: f'<span class="pt-key pt-{cls}" aria-hidden="true"></span>'
     key = (
-        f'<div class="pt-legend"><span>{tile("found")}found in published cell models, with how many</span>'
+        f'<div class="pt-legend"><span>{tile("found")}found in published cell models: groups (models)</span>'
         f'<span>{tile("known")}known from experiments, not in the models</span>'
         f'<span>{tile("candidate")}blank: a looser test finds candidates</span>'
         f'<span>{tile("blank")}blank: nothing found yet</span></div>'
