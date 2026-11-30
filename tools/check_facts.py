@@ -1408,6 +1408,10 @@ NUMBER = re.compile(r"\d")
 
 # Sentences with a number that is neither computed nor cited in the same paragraph, each read by hand.
 HAND = {
+    "1999 model has two, one of each kind": "r31_structure_traj.jsonl through build_post.build fly_txt (asserted there; Supplement C states the same five models: one loop, two (+ −), two (− −) twice, 14)",
+    "a pulse of height 0.2 needs a little over four hours": "arithmetic on gen:hypo: dose = 0.2 × T passes circuit_figures.sw_thresholds()[1] = 0.80 at T = 4 h, and at twice the height in half the time; check_hypo asserts equal doses flip alike",
+    "the three rows fill 2/4, 5/9 and 5/16": "gen:band (circuit_figures.py from the census tables): filled squares per row under the strict reading",
+    "they fill 4/4, 9/9 and 9/16": "gen:band (circuit_figures.py from the census tables): filled squares per row under the loose reading, within a tenth",
     "more than 3,500 tested links": "cited [157] in the same sentence (abstract read 2026-11-29: more than 3,500 potential connections for 30 genes)",
     "left to right1proved": "label: Figure 13's evidence key, its four steps numbered 1 to 4",
     "from its first idea to 2026": "date: the timeline of Figure S4 ends in the year of writing",
