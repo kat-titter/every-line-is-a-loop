@@ -205,7 +205,7 @@ Counted by `analysis/read_budgets.py` (fold_census.count_words at fold_census.WP
 |---|---|---|---|---|---|
 | main read, folds closed | 5,382 | 23 | 15 | 8 min over | yes, 23 min |
 | chapters, folds open | 9,681 | 42 | 30 | 12 min over |  |
-| all, supplement open | 16,584 | 72 | 60 | 12 min over |  |
+| all, supplement open | 16,602 | 72 | 60 | 12 min over |  |
 
 ## Numbers traced to code, not recomputed here
 

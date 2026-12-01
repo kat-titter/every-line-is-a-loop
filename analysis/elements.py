@@ -91,8 +91,24 @@ ESSAY_EXAMPLES = {
 
 ADAPT = 'brings it back exactly after a change'
 ACCUM = 'adds up its input and commits once the total is high enough'
+NUMWORD = {1: 'one', 2: 'two', 3: 'three'}
 LOOK_ADAPT = 'sensing, and holding a level steady, where cells return exactly to a set point: chemotaxis, osmotic stress, synthetic running totals'
 LOOK_ACCUM = 'decisions that depend on how long or how strongly a signal lasts, such as commitment points in the cell cycle and in cell fate'
+
+
+def _totals_clause(kind: str, j: int) -> str:
+    """What j running totals of one kind do, spelled so one, two and three read differently down a column
+    (Kat, 2026-12-01: the practical difference between a column's squares was unclear)."""
+    if kind == 'adapt':
+        return f'Its running total {ADAPT}.' if j == 1 else f'Its {NUMWORD[j]} running totals {ADAPT}.'
+    if kind == 'accum':
+        if j == 1:
+            return f'Its running total {ACCUM}.'
+        return f'Each of its {NUMWORD[j]} running totals adds up one signal, and it commits on their combined total.'
+    # both kinds present at once (j >= 2)
+    if j == 2:
+        return f'One running total {ADAPT}; the other {ACCUM}.'
+    return f'Of its {NUMWORD[j]} running totals, some {ADAPT} and the rest add up their input and commit once the total is high enough.'
 
 
 def describe(n: int, k: int, j: int) -> dict:
@@ -109,7 +125,7 @@ def describe(n: int, k: int, j: int) -> dict:
         return {
             'name': f'adapting {name}{many}',
             'short': 'adapts',
-            'does': f'{does} Its running total {ADAPT}.',
+            'does': f'{does} {_totals_clause("adapt", j)}',
             'traces': [trace, 'adapts exactly'],
             'predicted': True,
             'look': LOOK_ADAPT,
@@ -118,7 +134,7 @@ def describe(n: int, k: int, j: int) -> dict:
         return {
             'name': f'accumulating {name}{many}',
             'short': 'adds up',
-            'does': f'{does} Its running total {ACCUM}.',
+            'does': f'{does} {_totals_clause("accum", j)}',
             'traces': [trace, 'adds up, commits'],
             'predicted': True,
             'look': LOOK_ACCUM,
@@ -127,7 +143,7 @@ def describe(n: int, k: int, j: int) -> dict:
         return {
             'name': f'adapting, accumulating {name}{many}',
             'short': 'both',
-            'does': f'{does} One running total {ADAPT}; another {ACCUM}.',
+            'does': f'{does} {_totals_clause("both", j)}',
             'traces': [trace, 'adapts exactly', 'adds up, commits'],
             'predicted': True,
             'look': f'{LOOK_ADAPT}; and {LOOK_ACCUM}',

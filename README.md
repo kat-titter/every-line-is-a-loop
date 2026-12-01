@@ -216,6 +216,30 @@ Every script in `analysis/`, in the order `run_all.sh` runs it. Files under `res
 
 `analysis/README.md` describes each script and the choices that shape the numbers.
 
+### Which code draws which figure
+
+Every figure is drawn by Python in `analysis/` and written into `every-line-is-a-loop.html` between
+`<!-- gen:NAME -->` markers; edit a figure in its module and rerun stage 6, never by hand in the page. The work
+splits by module:
+
+- `circuit_figures.py` — the live circuits and anything that runs a simulation on the page: the loop toy, the three
+  circuits (switch, clock, adapter), the built missing element `Sw∫`, the regulator, the atlas of models, the
+  disease panel and the research loop. It checks each model's claim before it writes a frame. First frames that must
+  read without JavaScript are baked in by `tools/bake.py`.
+- `table_figures.py` — the table drawn as a figure: chemistry's three elements, the orbital arithmetic, the element
+  tiles.
+- `interactive.py` — the interactive pieces: the periodic table and its element cards (`ElCard`, one card read like a
+  chemical element — shape, then behaviour, then function), the census funnel and the model explorer.
+- `loop_morph.py` — the hero, both tables wound from grid to loop.
+- `story_figures.py` — the small explanatory figures: a line closing into a loop, the torus and its reading strip.
+- `build_post.py`, `fold_census.py` — assemble the census chapter and fold every generated block into the page.
+
+The data each figure reads comes from `results/` (04): the table and cards from `loops.py`, `tabulate.py` and
+`integrators.py`; the census funnel and explorer from `loops.py`, `dynamics.py` and `integrators.py`; the
+laws-tested figures and Supplement E from `truth_tests.py` and `robust_return.py`; the atlas from `fingerprints.py`;
+the speed-order figure from `nesting.py`. `tools/check_facts.py` re-checks every number on the page against those
+files before a publish.
+
 ## 05 layout
 
 ```

@@ -31,7 +31,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'analysis'))
 import table_figures as TF  # noqa: E402
 import loop_morph as LM  # noqa: E402
-from build_post import code_line  # noqa: E402
 import groups as GR  # noqa: E402  one model per group of related models
 
 BUILD = ROOT / 'build' / 'count-the-elements.html'
@@ -546,10 +545,6 @@ def truth_supp(cite: object) -> str:
         '<summary>E. The laws, tested</summary>',
         '<div class="text">',
         '<p><code>truth_tests.py</code> and <code>robust_return.py</code> run four tests on the same release, from the same equations. Every number below is read from their results files when this page is built.</p>',
-        code_line(
-            ('data', ['analysis/truth_tests.py', 'analysis/robust_return.py']),
-            ('written by', ['analysis/fold_census.py']),
-        ),
         '<h3>The kind of loop sets what a circuit can do</h3>',
         f'<p>Of the {N["run"]} models that run on their own, the {N["auto"]} that match a behaviour label were checked against both rules on their own sign graphs, read where each model runs, with no filters. They fall into {N["g"]["auto"]} groups of related models (one paper, one set of equations or one named family), and a count of evidence takes one model per group. No model breaks either rule: every one that holds two states has a self-feeding loop ({N["g"]["mem"]} groups; {N["mem"]} models) and every one that ticks has a brake ({N["g"]["clk"]} groups; {N["clk"]} models).</p>',
         '<h3>Its strength decides whether it does</h3>',

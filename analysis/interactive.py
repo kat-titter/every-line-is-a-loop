@@ -816,23 +816,40 @@ window.ElCard = (function () {
   var STATUS = {found: function (e) { return (e.groups === e.count ? '' : e.groups + (e.groups === 1 ? ' group, ' : ' groups, ')) + e.count + (e.count === 1 ? ' curated model' : ' curated models'); },
                 known: function () { return 'known from experiments'; }, candidate: function (e) { return e.note || 'candidates to check'; },
                 blank: function () { return 'not found yet'; }};
+  // the loop in words, the way Figure 6 gives a chemical element its shape line (sodium: "1 outer electron")
+  function shapeWords(e) {
+    if (!e.n) return 'no loop; a running total on its own';
+    var amp = e.n - e.k, parts = [e.n + (e.n > 1 ? ' loops' : ' loop')];
+    if (amp && e.k) parts.push(amp + ' self-feeding, ' + e.k + ' braking');
+    else if (e.k) parts.push(e.k > 1 ? 'all braking' : 'braking');
+    else parts.push(e.n > 1 ? 'all self-feeding' : 'self-feeding');
+    if (e.j) parts.push(e.j > 1 ? e.j + ' through running totals' : 'one through a running total');
+    return parts.join(' \u00b7 ');
+  }
+  // one card, read like a chemical element in Figure 6: shape, then behaviour, then function; the census evidence follows once pinned
   function html(e) {
     // a count that the explorer can list is a link to that list (the models on this square); it works once the card is pinned
     var st = STATUS[e.status](e), lab = e.symHtml.replace(/<[^>]+>/g, '') + ', ' + e.name;
     if (e.count > 0 && (e.status === 'found' || e.num === 0) && document.getElementById('ex')) st = '<a class="ec-open" href="#ex" data-el="' + e.num + '" data-lab="' + esc(lab) + '">' + st + '</a>';
     var h = '<div class="ec-top"><span class="ec-k">element ' + e.num + '</span><span class="ec-s ec-' + e.status + '">' + st + '</span></div>' +
-      '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
+      '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p>' +
+      '<p class="ec-fh">shape</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
       '<p class="ec-key"><span class="sp">\u2192 switches on</span><span class="sn">\u22a3 switches off</span>' + (e.j ? '<span>\u222b running total</span>' : '') + '</p></div>' +
-      '<p class="ec-d">' + esc(e.does) + '</p><ul class="ec-tr">' + e.traces.map(function (w, i) {
+      '<p class="ec-sw">' + esc(shapeWords(e)) + '</p>' +
+      '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p><ul class="ec-tr">' + e.traces.map(function (w, i) {
         var pred = e.predicted && i > 0;
         return '<li>' + trace(w, pred) + '<span>' + esc(w) + (pred ? ' <i>predicted</i>' : '') + '</span></li>';
       }).join('') + '</ul>';
-    if (e.observed.length) h += '<p class="ec-h">what its curated models do</p><ul class="ec-tr ec-obs">' + e.observed.map(function (d) {
+    // function and the census evidence read once the card is pinned; the hover peek stays to shape and behaviour
+    var more = '';
+    // function: the cellular roles the essay names; for a blank, the job the address predicts
+    if (e.essay.length) more += '<p class="ec-fh">function</p><p class="ec-x">' + e.essay.slice(0, 5).map(esc).join(', ') + '</p>';
+    else if (e.look) more += '<p class="ec-fh">' + (e.status === 'found' ? 'function' : 'predicted function') + '</p><p class="ec-l">' + esc(e.look) + '</p>';
+    if (e.observed.length) more += '<p class="ec-h">what its curated models do</p><ul class="ec-tr ec-obs">' + e.observed.map(function (d) {
       return '<li>' + trace(d[0]) + '<span>' + esc(d[0]) + '</span><b>' + d[1] + '</b></li>'; }).join('') + '</ul>';
-    var ex = e.essay.concat(e.examples.filter(function (x) { return e.essay.indexOf(x) < 0; })).slice(0, 4);
-    if (ex.length) h += '<p class="ec-h">examples</p><p class="ec-x">' + ex.map(esc).join(', ') + '</p>';
-    if (e.status !== 'found' && e.look) h += '<p class="ec-h">where to look</p><p class="ec-l">' + esc(e.look) + '</p>';
-    if (e.candidates.length) h += '<p class="ec-h">candidates in this census, loose reading</p><p class="ec-l">' + e.candidates.map(esc).join('; ') + '</p>';
+    if (e.examples.length) more += '<p class="ec-h">example models</p><p class="ec-x">' + e.examples.slice(0, 4).map(esc).join(', ') + '</p>';
+    if (e.candidates.length) more += '<p class="ec-h">candidates, <a href="#loose-reading">loose reading</a></p><p class="ec-l">' + e.candidates.map(esc).join('; ') + '</p>';
+    if (more) h += '<div class="ec-more">' + more + '</div>';
     return h;
   }
   // beside the point, never over it: right, left, below, above; among the spots that fit, the one covering the fewest of
@@ -959,7 +976,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
     key = (
         f'<div class="pt-legend"><span>{tile("found")}found in published cell models: groups (models)</span>'
         f'<span>{tile("known")}known from experiments, not in the models</span>'
-        f'<span>{tile("candidate")}blank: a looser test finds candidates</span>'
+        f'<span>{tile("candidate")}blank: <a href="#loose-reading">a looser test</a> finds candidates</span>'
         f'<span>{tile("blank")}blank: nothing found yet</span></div>'
     )
     gaps = (

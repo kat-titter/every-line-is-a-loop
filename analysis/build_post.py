@@ -148,16 +148,6 @@ REFS = {
 }
 
 
-def code_line(*groups: tuple[str, list[str]]) -> str:
-    """One muted mono line under a figure: each (role, repo paths) group links its files on GitHub's main branch."""
-    parts = [
-        ', '.join(f'<a href="{REPO_URL}/blob/main/{p}">{p.rsplit("/", 1)[-1].split("#")[0]}</a>' for p in paths)
-        + f' ({role})'
-        for role, paths in groups
-    ]
-    return '<p class="fig-code">code: ' + '; '.join(parts) + '</p>'
-
-
 def cite(*keys: str) -> str:
     """Placeholder, numbered by first appearance once the page is assembled."""
     return '<span class="cite">[' + ','.join('@' + k + '@' for k in keys) + ']</span>'
@@ -502,7 +492,7 @@ figure.hero { margin: 0 0 var(--s5); }
 .ecard.on { opacity: 1; visibility: visible; transform: none; }
 .ecard.on.pinned { pointer-events: auto; }   /* a hover card is click-through; a pinned card is a reading surface */
 /* two tiers: a hover card peeks (name, circuit, what it does); a pinned card reads in full (traces, models, examples) */
-.ecard:not(.pinned) .ec-tr, .ecard:not(.pinned) .ec-h, .ecard:not(.pinned) .ec-h ~ * { display: none; }
+.ecard:not(.pinned) .ec-tr, .ecard:not(.pinned) .ec-more { display: none; }
 .ecard p { margin: 0; }
 .ecard svg, figure.fig .ecard svg, figure.fig .pt-el svg, figure.fig .pt-legend svg { display: inline-block; width: auto; height: auto; max-width: none; }
 .pt-legend svg { vertical-align: -2px; margin-right: var(--s1); }
@@ -520,6 +510,9 @@ figure.hero { margin: 0 0 var(--s5); }
 .ecard .ec-tr li i { font-style: normal; font-size: var(--t1); color: var(--muted); }
 .ecard .ec-tr b { font-variant-numeric: tabular-nums; }
 .ecard .ec-h { font: 500 var(--t1)/1.4 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: var(--s3) 0 var(--s1); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+/* frame kickers (shape / behaviour / function) echo the chemistry cards in Figure 6: a mono label, the value in ink, no divider */
+.ecard .ec-fh { font: 400 var(--t1)/1.4 var(--code); letter-spacing: 0.02em; color: var(--muted); margin: var(--s3) 0 2px; }
+.ecard .ec-sw { font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: 2px 0 0; }
 .ecard .ec-x { font: italic 400 var(--t2)/1.5 var(--serif); color: var(--ink); }
 .ecard .ec-l { font: 400 var(--t2)/1.5 var(--sans); color: var(--ink); }
 
@@ -2229,7 +2222,7 @@ def section_methods_totals(*, unchecked, ctl_rows, autonomous, unsettled, th, st
     return f'''<h3>A strict running total cannot change its own rate</h3>
 <p>Strict reading. Molecule i keeps a running total if its own name appears in none of the rate laws that change it, so its rate cannot depend on its level:</p>
 {PM.STRICT}
-<p>Loose reading. Molecule i nearly keeps one if its own level moves its net rate by less than a tenth of the flow into it, at the last state reached (first-order decay scores exactly 1 at steady state):</p>
+<p id="loose-reading">Loose reading. Molecule i nearly keeps one if its own level moves its net rate by less than a tenth of the flow into it, at the last state reached (first-order decay scores exactly 1 at steady state):</p>
 {PM.LOOSE}
 {PM.FLUX}
 <p>Paired reading. Two molecules a and b keep one together if a weighted sum z of them changes at a rate that depends on neither, nor on any molecule P that shares a conserved total with them, but does depend on something else:</p>
@@ -2292,8 +2285,7 @@ def section_methods_rules(*, runtime, budgets, net_h, sp, split_full, r24, rep, 
 <tr><td>Threads</td><td>one per job (OMP_NUM_THREADS=1), so parallel jobs don&#8217;t fight over the CPU</td></tr>
 <tr><td>Run time</td><td>{runtime} with 4 jobs on a 10-core laptop (Apple M5, 16 GB)</td></tr>
 </table></div>
-<p>Two full runs from the raw download, in separate folders, gave identical files apart from the recorded timings. <code>build_post.py</code> writes this page from the results and refuses to build if a sentence no longer matches the data.</p>
-{code_line(('how to rerun it', ['README.md#02-reproduce', 'analysis/run_all.sh']))}
+<p>Two full runs from the raw download, in separate folders, gave identical files apart from the recorded timings. <code>build_post.py</code> writes this page from the results and refuses to build if a sentence no longer matches the data. The <a href="https://github.com/kat-titter/every-line-is-a-loop#readme">README</a> maps every figure to the code that draws it and says how to rerun the pipeline.</p>
 </div>
 </details>
 
