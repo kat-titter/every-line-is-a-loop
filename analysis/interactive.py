@@ -831,12 +831,21 @@ window.ElCard = (function () {
     // a count that the explorer can list is a link to that list (the models on this square); it works once the card is pinned
     var st = STATUS[e.status](e), lab = e.symHtml.replace(/<[^>]+>/g, '') + ', ' + e.name;
     if (e.count > 0 && (e.status === 'found' || e.num === 0) && document.getElementById('ex')) st = '<a class="ec-open" href="#ex" data-el="' + e.num + '" data-lab="' + esc(lab) + '">' + st + '</a>';
+    // the three worked elements lead with a door to their walk-through; the rest get a live signal strip (below)
+    var door = e.walk ? '<p class="ec-door"><a href="' + e.walk.href + '">Walk through the ' + esc(e.walk.name) + ' \u2192</a></p>' : '';
     var h = '<div class="ec-top"><span class="ec-k">element ' + e.num + '</span><span class="ec-s ec-' + e.status + '">' + st + '</span></div>' +
-      '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p>' +
+      '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p>' + door +
       '<p class="ec-fh">shape</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
       '<p class="ec-key"><span class="sp">\u2192 switches on</span><span class="sn">\u22a3 switches off</span>' + (e.j ? '<span>\u222b running total</span>' : '') + '</p></div>' +
       '<p class="ec-sw">' + esc(shapeWords(e)) + '</p>' +
-      '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p><ul class="ec-tr">' + e.traces.map(function (w, i) {
+      '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' +
+      // the live strip, right after the sentence: the headline behaviour run from the element's own loop signs (see simFor);
+      // the worked three lead with a door instead (above). The named-trace list follows.
+      (e.walk ? '' :
+        '<div class="ec-sim" data-n="' + e.n + '" data-k="' + e.k + '" data-j="' + e.j + '" data-word="' +
+        esc(e.predicted ? e.traces[e.traces.length - 1] : e.traces[0]) + '" data-pred="' + (e.predicted ? 1 : '') +
+        '"><svg class="ec-sim-svg" viewBox="0 0 232 56" preserveAspectRatio="none" aria-hidden="true"><g class="ec-sim-g"></g></svg></div>') +
+      '<ul class="ec-tr">' + e.traces.map(function (w, i) {
         var pred = e.predicted && i > 0;
         return '<li>' + trace(w, pred) + '<span>' + esc(w) + (pred ? ' <i>predicted</i>' : '') + '</span></li>';
       }).join('') + '</ul>';
@@ -866,7 +875,107 @@ window.ElCard = (function () {
     var fit = fits.reduce(function (b, s) { return hits(s) < hits(b) ? s : b; }, fits[0]);
     card.style.left = fit[0] + 'px'; card.style.top = fit[1] + 'px';
   }
-  return {html: html, place: place, trace: trace, tracePath: tracePath, TRACE: TRACE};
+  // ---- the live signal strip: one honest circuit ODE per behaviour, picked by the element's own loop signs ----
+  // Each is a small Euler run of a real circuit that genuinely shows the behaviour (verified in analysis against the
+  // hand-tuned figures): a positive loop is bistable, a delayed negative ring ticks, a brake-plus-running-total
+  // returns exactly, a running total feeding a switch adds up and commits. No behaviour is faked; the drawn line is
+  // the circuit's own output. a = n - k amplifying loops, k braking, j running totals.
+  var SB = 4.0, BAS = 0.05;
+  function hup(v) { var q = v * v * v; return q / (1 + q); }
+  function hdn(v) { var q = v * v * v; return 1 / (1 + q); }
+  function hk(v, K, P, up) { var q = Math.pow(v / K, P); return up ? q / (1 + q) : 1 / (1 + q); }
+  function simBistable() {                                   // holds two states: hub + positive partner, two starts end apart
+    var out = [], dt = 0.02, N = Math.round(60 / dt);
+    [true, false].forEach(function (xh) {
+      var x = xh ? SB : 0.02, p = xh ? SB : 0.02, tr = [], i;
+      for (i = 0; i < N; i++) { x += dt * (SB * (BAS + (1 - BAS) * hup(p)) - x); p += dt * (SB * hup(x) - p); if (i % 5 === 0) tr.push(x); }
+      out.push(tr);
+    });
+    return {lines: out, lo: 0, hi: SB};
+  }
+  function simRing(k, a) {                                   // ticks / fires: 3-stage negative ring with a delay; gain grows with k, a positive loop sharpens it
+    var m = 0.6, c = 0.2, nn = 0.05, hist = [], dt = 0.02, N = Math.round(120 / dt), nd = Math.round(6.0 / dt), tr = [], i;
+    var Kfb = 0.5 / (1 + 0.5 * (k - 1)), P = a >= 1 ? 5 : 4;
+    for (i = 0; i < N; i++) { hist.push(nn); var nlag = i - nd >= 0 ? hist[i - nd] : hist[0];
+      var drive = hk(nlag, Kfb, P, false); m += dt * (drive - m); c += dt * (m - c); nn += dt * (c - nn); if (i % 5 === 0) tr.push(nn); }
+    return {lines: [tr], lo: 0, hi: 1, loop: true};
+  }
+  function simHoldFade() {                                   // holds, then fades: a bistable hold eroded by a slow running total
+    var x = SB, p = SB, s = 0, dt = 0.02, N = Math.round(120 / dt), tr = [], i;
+    for (i = 0; i < N; i++) { var t = i * dt; x += dt * (SB * (BAS + (1 - BAS) * hup(p)) / (1 + (s / 3.0) * (s / 3.0)) - x);
+      p += dt * (SB * hup(x) - p); s += dt * (t > 25 ? x / 70.0 : 0); if (i % 5 === 0) tr.push(x); }
+    return {lines: [tr], lo: 0, hi: SB};
+  }
+  function simAdapt() {                                      // adapts exactly: integral feedback; a step in, a dip, exact return (start at the set point so it reads flat first)
+    var A = 1 / 3, m = 1.653, dt = 0.02, N = Math.round(100 / dt), tr = [], i;
+    for (i = 0; i < N; i++) { var t = i * dt, L = t < 28 ? 0 : 5; var z = 2 * (m - 2) - Math.log(1 + L);
+      A = 1 / (1 + Math.exp(-z)); m += dt * (0.1 - 0.3 * A); m = Math.max(0, Math.min(8, m)); if (i % 5 === 0) tr.push(A); }
+    return {lines: [tr], lo: 0, hi: 1};
+  }
+  function simAccum() {                                      // adds up, commits: a running total of a pulse feeds a switch, and it flips
+    var x = 5 * 0.05, y = 0, I = 0, dt = 0.01, N = Math.round(24 / dt), tr = [], i;
+    var swh = function (yy) { return 0.05 + 0.95 * yy * yy * yy / (1 + yy * yy * yy); };
+    for (i = 0; i < N; i++) { var t = i * dt, on = t >= 1 && t < 7; I += dt * (on ? 0.2 : 0);
+      x += dt * (5 * swh(y) - x); y += dt * (I * x - y) / 0.2; if (i % 2 === 0) tr.push(x); }
+    return {lines: [tr], lo: 0, hi: 5};
+  }
+  function simCount() {                                      // counts: a bare running total, no loop to stop it
+    var x = 0, dt = 0.1, N = Math.round(60 / dt), tr = [], i;
+    for (i = 0; i < N; i++) { x += dt * 0.08; if (i % 2 === 0) tr.push(x); }
+    return {lines: [tr], lo: 0, hi: 5};
+  }
+  function simFor(word, n, k, j) {
+    var a = n - k;
+    if (word === 'holds two states') return simBistable();
+    if (word === 'ticks' || word === 'fires and resets') return simRing(k, a);
+    if (word === 'holds, then fades') return simHoldFade();
+    if (word === 'adapts exactly') return simAdapt();
+    if (word === 'adds up, commits') return simAccum();
+    if (word === 'counts') return simCount();
+    return null;                                             // unknown behaviour: fall back to the static glyph (no claim beyond the trace)
+  }
+  var SW = 232, SH = 56, PADX = 6, PADT = 9, PADB = 11;
+  function strokePts(tr, lo, hi) {
+    var w = SW - 2 * PADX, h = SH - PADT - PADB;
+    return tr.map(function (v, i) {
+      var y = PADT + h * (1 - (v - lo) / (hi - lo + 1e-9));
+      return (PADX + w * i / (tr.length - 1)).toFixed(1) + ',' + Math.max(PADT, Math.min(PADT + h, y)).toFixed(1);
+    });
+  }
+  // start the strip in a pinned card; one rAF per card, cancelled by stop(). Honours prefers-reduced-motion (draws whole, still).
+  function play(card) {
+    stop(card);
+    var box = card.querySelector('.ec-sim'); if (!box) return;
+    var g = box.querySelector('.ec-sim-g'); if (!g) return;
+    var pred = !!box.dataset.pred, col = pred ? 'var(--muted)' : 'var(--ink)', da = pred ? ' stroke-dasharray="4 3"' : '';
+    var sim = simFor(box.dataset.word, +box.dataset.n, +box.dataset.k, +box.dataset.j);
+    if (!sim) { g.innerHTML = '<path d="' + tracePath(box.dataset.word, PADX + 6, (SH - 16) / 2) + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linecap="round"' + da + '/>'; return; }
+    var pts = sim.lines.map(function (tr) { return strokePts(tr, sim.lo, sim.hi); });
+    var base = '<line x1="' + PADX + '" y1="' + (SH - PADB) + '" x2="' + (SW - PADX) + '" y2="' + (SH - PADB) + '" stroke="var(--rule)" stroke-width="1"/>';
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function render(head) {
+      var s = base, dot = '';
+      pts.forEach(function (line, li) {
+        var dash = li === 1 ? ' stroke-dasharray="5 4"' : da, sw = li === 0 ? 1.8 : 1.4;
+        var up = still ? line : line.slice(0, Math.max(2, Math.round(head * (line.length - 1)) + 1));
+        s += '<polyline points="' + line.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" opacity="0.2" stroke-linecap="round"' + dash + '/>';
+        s += '<polyline points="' + up.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round"' + dash + '/>';
+        if (!still && up.length) { var p = up[up.length - 1].split(','); dot += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="' + col + '"/>'; }
+      });
+      g.innerHTML = s + dot;
+    }
+    if (still) { render(1); return; }
+    var dur = sim.loop ? 2600 : 3400, t0 = null;
+    function frame(t) {
+      if (!card.classList.contains('pinned') || !document.body.contains(box)) { card._raf = null; return; }
+      if (t0 === null) t0 = t;
+      render(((t - t0) % dur) / dur);
+      card._raf = requestAnimationFrame(frame);
+    }
+    card._raf = requestAnimationFrame(frame);
+  }
+  function stop(card) { if (card && card._raf) { cancelAnimationFrame(card._raf); card._raf = null; } }
+  return {html: html, place: place, trace: trace, tracePath: tracePath, TRACE: TRACE, play: play, stop: stop};
 })();
 </script>"""
     )
@@ -890,10 +999,14 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
     def tile(e):
         bottom = counted(e) if e['status'] == 'found' else '?'
         pred = e['predicted'] and e['status'] != 'found'
+        # a filled corner marker on the three elements the article walks through
+        walk = e.get('walk')
+        mark = '<span class="pt-walk" aria-hidden="true">▸</span>' if walk else ''
+        walked = ', walked through in the article' if walk else ''
         return (
-            f'<button type="button" class="pt-el pt-{e["status"]}" data-i="{elements.index(e)}" '
-            f'aria-label="element {e["num"]}, {e["name"]}, {e["statusText"]}">'
-            f'<span class="pt-n">{e["num"]}</span><span class="pt-sig">{e["sigShort"]}</span><span class="pt-sym">{e["symHtml"]}</span>'
+            f'<button type="button" class="pt-el pt-{e["status"]}{" pt-worked" if walk else ""}" data-i="{elements.index(e)}" '
+            f'aria-label="element {e["num"]}, {e["name"]}, {e["statusText"]}{walked}">'
+            f'{mark}<span class="pt-n">{e["num"]}</span><span class="pt-sig">{e["sigShort"]}</span><span class="pt-sym">{e["symHtml"]}</span>'
             f'<span class="pt-tr" aria-hidden="true">{trace_svg(e["traces"][-1] if pred else e["traces"][0], pred)}</span>'
             f'<span class="pt-c">{bottom}</span></button>'
         )
@@ -944,10 +1057,11 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
         + """, box = document.getElementById('ptable'), card = document.getElementById('pt-card'), pinned = -1;
   function unpress() { [].forEach.call(box.querySelectorAll('.pt-el[data-i]'), function (x) { x.setAttribute('aria-pressed', 'false'); }); }
   function show(b) {
-    if (!b) { card.classList.remove('on'); return; }
+    if (!b) { card.classList.remove('on'); ElCard.stop(card); return; }
     card.innerHTML = ElCard.html(E[+b.dataset.i]);
     card.classList.add('on');
     card.classList.toggle('pinned', pinned >= 0);   // a hover card peeks; a pinned card reads in full
+    if (pinned >= 0) ElCard.play(card); else ElCard.stop(card);   // the live strip runs only in a pinned card
     // the card may use the page margins beside the figure (room) and lands where it covers the fewest tiles
     var br = box.getBoundingClientRect(), r = b.getBoundingClientRect();
     var vw = document.documentElement.clientWidth, room = Math.max(0, Math.min(br.left, vw - br.right) - 8);
@@ -977,7 +1091,8 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
         f'<div class="pt-legend"><span>{tile("found")}found in published cell models: groups (models)</span>'
         f'<span>{tile("known")}known from experiments, not in the models</span>'
         f'<span>{tile("candidate")}blank: <a href="#loose-reading">a looser test</a> finds candidates</span>'
-        f'<span>{tile("blank")}blank: nothing found yet</span></div>'
+        f'<span>{tile("blank")}blank: nothing found yet</span>'
+        f'<span><span class="pt-walk-key" aria-hidden="true">▸</span> walked through in the article</span></div>'
     )
     gaps = (
         f'<p class="pt-gap"><span><b>{found_top[0]}/{found_top[1]}</b> found with no running total (top rows)</span>'
@@ -1051,8 +1166,9 @@ def hero(elements: list[dict]) -> str:
   }
   function placeCard(j) { var k = svg.getBoundingClientRect().width / W; ElCard.place(card, P[j][0] * k, P[j][1] * k, P[j][2] * k + 13, svg.clientWidth, Math.max(svg.clientHeight, card.offsetHeight)); }
   function say(j) {
-    if (j < 0 || !P[j]) { card.classList.remove('on'); return; }
+    if (j < 0 || !P[j]) { card.classList.remove('on'); ElCard.stop(card); return; }
     card.innerHTML = ElCard.html(D.el[j]); card.classList.add('on'); card.classList.toggle('pinned', pinned >= 0); placeCard(j);
+    if (pinned >= 0) ElCard.play(card); else ElCard.stop(card);   // the live strip runs only in a pinned card
   }
   function size() {
     var w = Math.round(svg.parentNode.getBoundingClientRect().width);

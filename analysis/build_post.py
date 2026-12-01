@@ -492,7 +492,7 @@ figure.hero { margin: 0 0 var(--s5); }
 .ecard.on { opacity: 1; visibility: visible; transform: none; }
 .ecard.on.pinned { pointer-events: auto; }   /* a hover card is click-through; a pinned card is a reading surface */
 /* two tiers: a hover card peeks (name, circuit, what it does); a pinned card reads in full (traces, models, examples) */
-.ecard:not(.pinned) .ec-tr, .ecard:not(.pinned) .ec-more { display: none; }
+.ecard:not(.pinned) .ec-tr, .ecard:not(.pinned) .ec-more, .ecard:not(.pinned) .ec-sim, .ecard:not(.pinned) .ec-door { display: none; }
 .ecard p { margin: 0; }
 .ecard svg, figure.fig .ecard svg, figure.fig .pt-el svg, figure.fig .pt-legend svg { display: inline-block; width: auto; height: auto; max-width: none; }
 .pt-legend svg { vertical-align: -2px; margin-right: var(--s1); }
@@ -515,6 +515,12 @@ figure.hero { margin: 0 0 var(--s5); }
 .ecard .ec-sw { font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: 2px 0 0; }
 .ecard .ec-x { font: italic 400 var(--t2)/1.5 var(--serif); color: var(--ink); }
 .ecard .ec-l { font: 400 var(--t2)/1.5 var(--sans); color: var(--ink); }
+/* the walk-through door on the three worked elements; a plain ink link (lime keeps its one meaning) with a big touch target */
+.ecard .ec-door { margin: 2px 0 var(--s1); }
+.ecard .ec-door a { display: inline-flex; align-items: center; min-height: 40px; margin: -9px 0 -7px; color: var(--ink); text-decoration: underline; font: 500 var(--t2)/1.35 var(--sans); }
+/* the live signal strip: the headline behaviour, run in the browser from the element's loop signs */
+.ecard .ec-sim { margin: var(--s2) 0 var(--s1); }
+.ecard .ec-sim-svg { display: block; width: 100%; height: 54px; overflow: visible; }
 
 /* Figure 3: the periodic table of loops */
 .ptable { position: relative; --tile: 64px; --tile-h: 84px; }
@@ -573,6 +579,9 @@ figure.hero { margin: 0 0 var(--s5); }
 .pt-key.pt-known { border: 2px solid var(--ink); }
 .pt-key.pt-candidate { border: 1px dashed var(--muted); }
 .pt-key.pt-blank { border: 1px dashed var(--muted); background: transparent; }
+/* a filled corner marker on the three elements the article walks through (neutral ink: lime and rose keep their meanings) */
+.pt-walk { position: absolute; right: 3px; bottom: 3px; font: var(--t1)/1 var(--sans); color: var(--ink); pointer-events: none; }
+.pt-walk-key { color: var(--ink); font-weight: 600; margin-right: var(--s2); }
 
 /* Supplement A: element tiles beside carbon */
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s4); }
@@ -1594,6 +1603,15 @@ def find_candidates(*, struct, integ_rows, **_):
     return dict(near_el=near_el, pair_el=pair_el)
 
 
+# The three elements the article walks through, each a live figure with real biology (chapter 02). Their cards
+# lead with a door to that walk-through instead of the generic signal strip the other elements carry.
+WALK = {
+    (1, 0, 0): ('switch', '#switch'),
+    (1, 1, 0): ('clock', '#clock'),
+    (1, 1, 1): ('adapter', '#adapter'),
+}
+
+
 def build_hero_elements(*, struct, ex_rows, near_el, pair_el, small, **_):
     """Every element's card: signs, symbol, the census models inside it, and its status."""
     short = {str(int(mid[-6:])): html_lib.unescape(nm) for mid, nm in reversed(NAMES)}
@@ -1673,6 +1691,7 @@ def build_hero_elements(*, struct, ex_rows, near_el, pair_el, small, **_):
                 examples=census_ex[:3],
                 essay=essay_ex[:3],
                 candidates=cands[:3],
+                **({'walk': {'name': WALK[e][0], 'href': WALK[e][1]}} if e in WALK else {}),
             )
         )
     assert sum(h['count'] for h in hero_els if h['n']) == small, 'element counts must match the placed models'

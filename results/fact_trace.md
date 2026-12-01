@@ -238,7 +238,7 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | top/main | read by hand: masthead date | November 2026 |
 | top/main | generated (gen:ptable) | 0123 |
 | top/main | generated (gen:ptable) | 11 loop |
-| top/main | generated (gen:ptable) | 1+Sw38(45)4−Tk16(22)2+∫Sw∫?3−∫Ad? |
+| top/main | generated (gen:ptable) | ▸1+Sw38(45)▸4−Tk16(22)2+∫Sw∫?▸3−∫Ad? |
 | top/main | generated (gen:ptable) | 22 loops |
 | top/main | fact | 012 |
 | top/main | generated (gen:ptable) | 5++Me12(14)8+−Ro29(39)13−−Cp8(9)6++∫Me∫?7+−∫Ro∫212−−∫Cp∫?9++∫∫Me∫2?10+−∫∫Ro∫2111−−∫∫Cp∫2? |
