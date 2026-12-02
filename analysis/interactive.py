@@ -792,13 +792,19 @@ window.ElCard = (function () {
   }
   // the circuit in the field's notation: X, Y, Z are genes or proteins; -> activates, -| represses;
   // a square marked with an integral sign keeps a running total. Each loop pairs the hub X with one partner.
-  function edge(x1, y1, x2, y2, bend, kind) {
-    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-    var cx = mx + nx * bend, cy = my + ny * bend;
-    function toward(px, py, qx, qy, d) { var ux = qx - px, uy = qy - py, l = Math.hypot(ux, uy); return [px + ux / l * d, py + uy / l * d]; }
-    var s = toward(x1, y1, cx, cy, 12.5), e = toward(x2, y2, cx, cy, 13.5);
+  // Every line end has its own spot on a node's rim, so no two heads ever meet: a line leaves its node at angle a1 and
+  // reaches the next at angle a2 (each measured at its own node, pointing out), just outside the rim (a circle of radius
+  // 11, or the 22 px square of a running total). The line is a cubic whose ends leave halfway between straight out of the
+  // rim and straight along the line, so each head points near its node's centre and no line wiggles.
+  function rim(x, y, a, sq, gap) { var r = (sq ? 11 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) : 11) + gap; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }
+  function pt(p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+  function unit(x, y) { var l = Math.hypot(x, y); return [x / l, y / l]; }
+  function edge(x1, y1, a1, sq1, x2, y2, a2, sq2, kind) {
+    var s = rim(x1, y1, a1, sq1, 1.5), e = rim(x2, y2, a2, sq2, 2.5), L = Math.min(26, 0.32 * Math.hypot(e[0] - s[0], e[1] - s[1]));
+    var ch = unit(e[0] - s[0], e[1] - s[1]), d1 = unit(Math.cos(a1) + ch[0], Math.sin(a1) + ch[1]), d2 = unit(Math.cos(a2) - ch[0], Math.sin(a2) - ch[1]);
+    var c1 = [s[0] + d1[0] * L, s[1] + d1[1] * L], c2 = [e[0] + d2[0] * L, e[1] + d2[1] * L];
     // the head is the page's shared marker: fx-arrow activates, fx-bar represses
-    return '<path d="M' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + 'Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + e[0].toFixed(1) + ' ' + e[1].toFixed(1) +
+    return '<path d="M' + pt(s) + 'C' + pt(c1) + ' ' + pt(c2) + ' ' + pt(e) +
       '" fill="none" stroke="' + (kind === 'act' ? 'var(--ink)' : 'var(--accent2-text)') + '" stroke-width="1.4" marker-end="url(#' + (kind === 'act' ? 'fx-arrow' : 'fx-bar') + ')"/>';
   }
   // a running total is a square in its own shade of one blue (total 1 lightest), the same shade as its line in the detail plot
@@ -810,17 +816,22 @@ window.ElCard = (function () {
         '<text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">' + lab + '</text>';
   }
   function glyph(n, k, j) {
-    var out = '', H, i;
+    var out = '', H, i, D = Math.PI / 180;
     if (!n) {
       H = 30;
-      out = edge(18, 15, 70, 15, 0, 'act') + edge(70, 15, 122, 15, 0, 'act') + node(18, 15, 'X') + node(70, 15, 'Y') + node(122, 15, 'Z');
+      out = edge(18, 15, 0, 0, 70, 15, Math.PI, 0, 'act') + edge(70, 15, 0, 0, 122, 15, Math.PI, 0, 'act') + node(18, 15, 'X') + node(70, 15, 'Y') + node(122, 15, 'Z');
       return '<svg width="140" height="' + H + '" viewBox="0 0 140 ' + H + '" aria-hidden="true">' + out + '</svg>';
     }
     H = n === 1 ? 44 : n === 2 ? 80 : 112;
     var ys = n === 1 ? [H / 2] : n === 2 ? [H / 2 - 20, H / 2 + 20] : [H / 2 - 38, H / 2, H / 2 + 38], hx = 18, sx = 112, nodes = node(hx, H / 2, 'X');
+    // X's right side holds 2n ends, evenly spread over a fan (50, 120 or 150 degrees), top to bottom: each loop's way back
+    // (a head) just above its way out (a tail), so the heads on X sit two steps apart. A partner holds its two ends 28
+    // degrees either side of the line to X: the way back leaves from above, the way out lands below.
+    var fan = (n === 1 ? 50 : n === 2 ? 120 : 150) * D, step = fan / (2 * n - 1);
     for (i = 0; i < n; i++) {
-      var brake = i >= n - k, integ = i >= n - j ? i - (n - j) + 1 : 0;
-      out += edge(hx, H / 2, sx, ys[i], 9, 'act') + edge(sx, ys[i], hx, H / 2, 9, brake ? 'rep' : 'act');
+      var brake = i >= n - k, integ = i >= n - j ? i - (n - j) + 1 : 0, back = Math.atan2(H / 2 - ys[i], hx - sx);
+      var aBack = -fan / 2 + 2 * i * step, aOut = aBack + step;
+      out += edge(hx, H / 2, aOut, 0, sx, ys[i], back - 28 * D, integ, 'act') + edge(sx, ys[i], back + 28 * D, integ, hx, H / 2, aBack, 0, brake ? 'rep' : 'act');
       nodes += node(sx, ys[i], 'YZW'[i], integ);
     }
     return '<svg width="140" height="' + H + '" viewBox="0 0 140 ' + H + '" aria-hidden="true">' + out + nodes + '</svg>';
@@ -848,10 +859,12 @@ window.ElCard = (function () {
     return '<div class="ec-top"><span class="ec-k">element ' + e.num + '</span><span class="ec-s ec-' + e.status + '">' + st + '</span></div>' +
       '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p>';
   }
-  function shape(e) {
+  // the shape names its hub once, where the reader first meets the letters (Kat, 2026-12-02: "what exactly is signal?")
+  function shape(e, plot) {
+    var hub = e.n ? 'X is the hub molecule its loops share' + (plot ? '; the plot follows how much X there is.' : '.') : 'X, Y and Z are molecules in a chain; each switches on the next.';
     return '<p class="ec-fh">shape</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
       '<p class="ec-key"><span class="sp">\u2192 switches on</span><span class="sn">\u22a3 switches off</span>' + (e.j ? '<span class="st">\u222b running total' + (e.j > 1 ? 's, a shade each' : '') + '</span>' : '') + '</p></div>' +
-      '<p class="ec-sw">' + esc(shapeWords(e)) + '</p>';
+      '<p class="ec-sw">' + esc(shapeWords(e)) + '</p><p class="ec-sw">' + esc(hub) + '</p>';
   }
   function traces(e) {
     return '<ul class="ec-tr">' + e.traces.map(function (w, i) {
@@ -866,33 +879,76 @@ window.ElCard = (function () {
       : ElSims.KNOB[e.kind] ? '<p class="ec-door"><button type="button" class="ec-go" data-num="' + e.num + '">Run it, and what decides it \u2192</button></p>' : '';
     return head(e) + shape(e) + '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' + traces(e) + go;
   }
-  // the detail: the same element, room to read it. Left, shape and the range its signs permit; right, the circuit run
-  // large with labelled axes, a key outside the plot and one knob; below, what it could be and the census evidence.
+  // the detail: the same element, room to read it. Left, shape and behaviour; right, the circuit run large (labelled axes,
+  // a key outside the plot, one knob) with the summary under it; then what it could be and the census evidence, as
+  // blocks that balance() packs into whichever column is shorter, so neither column ends in a block of empty space.
+  function models(list) {   // each census model: its BioModels entry (the model and its SBML) and its paper
+    return '<ul class="ed-models">' + list.map(function (m) {
+      return '<li><span>' + esc(m[0]) + '</span> <a href="https://www.ebi.ac.uk/biomodels/' + m[1] + '" target="_blank" rel="noopener">BioModels</a>' +
+        (m[2] ? ' <a href="' + m[2] + '" target="_blank" rel="noopener">paper</a>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
   function detail(e) {
-    var k = ElSims.KNOB[e.kind], rk = function (lab, txt, tail) { return '<p><span class="ec-rk">' + lab + '</span>' + esc(txt) + (tail || '') + '</p>'; };
-    var left = shape(e) + '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' + traces(e);
-    var range = '<p class="ec-fh">a range, not one behaviour</p><div class="ec-range">' + rk('permits', e.permits) + rk('decided by', e.decided) +
-      (e.totals ? rk('\u222b totals', e.totals) : '') +
-      (e.test || []).map(function (t, q) { return '<p><span class="ec-rk">' + (q ? 'build it with' : 'test it with') + '</span><b>' + esc(t[0]) + '</b>: ' + esc(t[1]) + '</p>'; }).join('') + '</div>';
-    var right = '<div class="ed-sim ec-sim" data-kind="' + e.kind + '" data-n="' + e.n + '" data-k="' + e.k + '" data-j="' + e.j + '" data-pred="' + (e.predicted ? 1 : '') + '">' +
-      '<div class="pane-h"><span class="pane-k">signal</span><output class="pane-r ec-read" aria-live="polite"></output></div>' +
+    var k = ElSims.KNOB[e.kind], blank = !e.essay.length && e.could;
+    function row(lab, val) { return val ? '<tr><th scope="row">' + lab + '</th><td>' + val + '</td></tr>' : ''; }
+    function cap(x) { return x.charAt(0).toUpperCase() + x.slice(1); }   // a method, then what it shows, as two sentences (each text may hold a colon of its own)
+    function sent(x) { x = cap(x); return /[.!?]$/.test(x) ? x : x + '.'; }   // every value in a table reads as a sentence: a capital, a full stop (Kat, 2026-12-02)
+    function blk(name, body, movable) { return '<div class="ed-blk' + (movable ? ' ed-mv' : '') + '" data-b="' + name + '">' + body + '</div>'; }
+    // one summary, the same rows in the same order in every element (a row with nothing to say is left out); an element
+    // not found yet adds a second table in the same style, what it could be, which balance() may move apart from the first
+    var t = e.test || [];
+    var sum = '<p class="ec-fh">summary</p><table class="ed-sum"><tbody>' + row('permits', esc(sent(e.permits))) + row('decided by', esc(sent(e.decided))) +
+      row('running totals', e.totals ? esc(sent(e.totals)) : '') + row('test it with', t[0] ? esc(cap(t[0][0]) + '. ' + cap(t[0][1])) : '') + row('build it with', t[1] ? esc(cap(t[1][0]) + '. ' + cap(t[1][1])) : '') + '</tbody></table>';
+    var ifx = blank ? '<p class="ec-fh">if it exists</p><table class="ed-sum"><tbody>' + row('could explain', esc(cap(e.could)) + ' <span class="ed-q">(speculative)</span>.') +
+      row('why not found', esc(sent(e.missed))) + row('look next', esc(sent(e.next))) + '</tbody></table>' : '';
+    var sim = '<div class="ed-sim ec-sim" data-kind="' + e.kind + '" data-n="' + e.n + '" data-k="' + e.k + '" data-j="' + e.j + '" data-pred="' + (e.predicted ? 1 : '') + '">' +
+      '<div class="pane-h"><output class="pane-r ec-read" aria-live="polite"></output></div>' +
       '<svg class="ed-plot" role="img" aria-label="' + esc('A small circuit with ' + shapeWords(e) + ', run in the browser: ' + e.word) + '"></svg>' +
       '<p class="ed-key"></p>' +
       '<div class="ec-knob" role="group" aria-label="' + k[0] + '"><span class="ec-knob-k">' + k[0] + '</span>' +
       '<button type="button" data-v="1" aria-pressed="true">' + esc(k[1]) + '</button><button type="button" data-v="0" aria-pressed="false">' + esc(k[2]) + '</button></div>' +
       '<p class="ed-note">A sketch, not a measurement: a small circuit with this shape, ' + (e.predicted ? 'its behaviour predicted from the shape, ' : '') +
-      'run in your browser. Units are arbitrary; the readout is measured from the run.</p></div>';
-    var more = '';
-    if (e.essay.length) more += '<p class="ec-h">function</p><p class="ec-x">' + e.essay.slice(0, 5).map(esc).join(', ') + '</p>';
-    else if (e.could) more += '<p class="ec-h">if it exists</p><div class="ec-range">' + rk('could explain', e.could, ' <i>(speculative)</i>') +
-      rk('why not found', e.missed) + rk('look next', e.next) + '</div>';
-    else if (e.look) more += '<p class="ec-h">' + (e.status === 'found' ? 'function' : 'predicted function') + '</p><p class="ec-l">' + esc(e.look) + '</p>';
-    if (e.observed.length) more += '<p class="ec-h">what its curated models do</p><ul class="ec-tr ec-obs">' + e.observed.map(function (d) {
-      return '<li>' + trace(d[0]) + '<span>' + esc(d[0]) + '</span><b>' + d[1] + '</b></li>'; }).join('') + '</ul>';
-    if (e.examples.length) more += '<p class="ec-h">example models</p><p class="ec-x">' + e.examples.slice(0, 4).map(esc).join(', ') + '</p>';
-    if (e.candidates.length) more += '<p class="ec-h">candidates, <a href="#loose-reading">loose reading</a></p><p class="ec-l">' + e.candidates.map(esc).join('; ') + '</p>';
+      'run in your browser; the readout is measured from the run. Gene circuits run over minutes to hours, so rather than invent a scale the axes stay in arbitrary units.</p></div>';
+    var mv = ifx ? blk('ifexists', ifx, 1) : '';
+    if (e.essay.length) mv += blk('function', '<p class="ec-h">function</p><p class="ec-x">' + e.essay.slice(0, 5).map(esc).join(', ') + '</p>', 1);
+    else if (!blank && e.look) mv += blk('function', '<p class="ec-h">' + (e.status === 'found' ? 'function' : 'predicted function') + '</p><p class="ec-l">' + esc(e.look) + '</p>', 1);
+    if (e.observed.length) mv += blk('observed', '<p class="ec-h">what its curated models do</p><ul class="ec-tr ec-obs">' + e.observed.map(function (d) {
+      return '<li>' + trace(d[0]) + '<span>' + esc(d[0]) + '</span><b>' + d[1] + '</b></li>'; }).join('') + '</ul>', 1);
+    if (e.examples.length) mv += blk('examples', '<p class="ec-h">example models</p>' + models(e.examples.slice(0, 4)), 1);
+    if (e.candidates.length) mv += blk('candidates', '<p class="ec-h">candidates, <a href="#loose-reading">loose reading</a></p>' + models(e.candidates), 1);
     return '<div class="ed-head">' + head(e) + '<button type="button" class="ed-x" aria-label="Close">\u00d7</button></div>' +
-      '<div class="ed-body"><div class="ed-a">' + left + '</div><div class="ed-right">' + right + '</div><div class="ed-b">' + range + '</div></div>' + (more ? '<div class="ed-more">' + more + '</div>' : '');
+      '<div class="ed-body"><div class="ed-col ed-a">' + blk('shape', shape(e, true)) + blk('behaviour', '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' + traces(e)) + '</div>' +
+      '<div class="ed-col ed-right">' + blk('sim', sim) + blk('summary', sum, 1) + '</div></div><div class="ed-more">' + mv + '</div>';
+  }
+  // Pack the movable blocks so the two columns end together (Kat, 2026-12-02: "avoid these big blocks of negative
+  // space"). The summary goes under the plot or, failing that, under the shape; each other block goes left, right or
+  // below both; every arrangement is scored from measured heights, and the plot's height (230 to 440 px) takes up what
+  // is left over. Blocks keep their order inside a column. On a phone everything is one column, in reading order.
+  function balance(d) {
+    var A = d.querySelector('.ed-a'), B = d.querySelector('.ed-right'), more = d.querySelector('.ed-more'), box = d.querySelector('.ec-sim');
+    var ORDER = ['summary', 'ifexists', 'function', 'observed', 'examples', 'candidates'];
+    var mv = [].slice.call(d.querySelectorAll('.ed-mv')).sort(function (m, n) { return ORDER.indexOf(m.dataset.b) - ORDER.indexOf(n.dataset.b); });
+    mv.forEach(function (m) { (m.dataset.b === 'summary' ? B : more).appendChild(m); });
+    delete box.dataset.h; if (d._redraw) d._redraw();
+    if (matchMedia('(max-width: 760px)').matches || !mv.length) { more.hidden = !more.children.length; return; }   // the dialog's one-column width (build_post CSS)
+    var hA = [], hB = [], gap = parseFloat(getComputedStyle(A).rowGap) || 0;
+    mv.forEach(function (m) { A.appendChild(m); hA.push(m.offsetHeight); B.appendChild(m); hB.push(m.offsetHeight); more.appendChild(m); });
+    var a0 = A.offsetHeight, b0 = B.offsetHeight, H0 = box.querySelector('.ed-plot').getBoundingClientRect().height, best = null, c, i;
+    for (c = 0; c < Math.pow(3, mv.length); c++) {
+      var a = a0, b = b0, below = 0, cost = 0, x = c;
+      for (i = 0; i < mv.length; i++) {
+        var w = x % 3; x = (x - w) / 3;
+        if (mv[i].dataset.b === 'summary') { if (w === 2) { cost = -1; break; } if (w === 0) cost += 40; }   // under the plot, else under the shape
+        if (w === 0) a += gap + hA[i]; else if (w === 1) b += gap + hB[i]; else below++;
+      }
+      if (cost < 0) continue;
+      var dh = Math.max(230 - H0, Math.min(440 - H0, a - b)), miss = Math.abs(a - b - dh);
+      cost += (miss > 24 ? 1000 + miss : miss) + below * 60 + Math.abs(dh) * 0.3;
+      if (!best || cost < best.cost) best = {cost: cost, c: c, dh: dh};
+    }
+    for (i = 0, x = best.c; i < mv.length; i++) { var q = x % 3; x = (x - q) / 3; (q === 0 ? A : q === 1 ? B : more).appendChild(mv[i]); }
+    more.hidden = !more.children.length;
+    box.dataset.h = Math.round(H0 + best.dh); if (d._redraw) d._redraw();
   }
   // one dialog for the page, filled per element; a click inside it stays inside (a pinned card behind it keeps its pin)
   var dlg = null;
@@ -907,12 +963,12 @@ window.ElCard = (function () {
       });
       dlg.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') ev.stopPropagation(); });
       dlg.addEventListener('close', function () { stop(dlg); if (dlg._from) dlg._from.focus(); });
-      addEventListener('resize', function () { if (dlg.open && dlg._redraw) dlg._redraw(); });
+      addEventListener('resize', function () { if (dlg.open) balance(dlg); });
     }
     dlg._from = document.activeElement;
     dlg.setAttribute('aria-label', 'element ' + e.num + ', ' + e.name);
     dlg.innerHTML = detail(e); dlg.showModal(); dlg.querySelector('.ed-x').focus();
-    play(dlg);
+    play(dlg); balance(dlg);
   }
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.ec-go'); if (b) { ev.stopPropagation(); openDetail(+b.dataset.num); } }, true);
   // beside the point, never over it: right, left, below, above; among the spots that fit, the one covering the fewest of
@@ -929,16 +985,16 @@ window.ElCard = (function () {
     var fit = fits.reduce(function (b, s) { return hits(s) < hits(b) ? s : b; }, fits[0]);
     card.style.left = fit[0] + 'px'; card.style.top = fit[1] + 'px';
   }
-  // ---- the detail's signal pane: ElSims runs the circuit at the knob's setting; play() draws it large and sweeps a cursor ----
+  // ---- the detail's plot: ElSims runs the circuit at the knob's setting; play() draws it large and sweeps a cursor ----
   // The plot is drawn at the pane's own pixel width, so its 12 px labels stay 12 px on a phone; the key sits outside it.
-  var M = {l: 76, r: 14, t: 24, b: 40};
+  var M = {l: 76, r: 14, t: 14, b: 44};   // l is set per run by margins()
   function play(card) {
     stop(card);
     var box = card.querySelector('.ec-sim'); if (!box) return;
     var svg = box.querySelector('.ed-plot'), read = box.querySelector('.ec-read'), keyEl = box.querySelector('.ed-key'); if (!svg) return;
-    var pred = !!box.dataset.pred, col = 'var(--ink)', da = pred ? ' stroke-dasharray="6 4"' : '';   // the signal reads darkest; dashed while predicted
+    var pred = !!box.dataset.pred, col = 'var(--ink)', da = pred ? ' stroke-dasharray="6 4"' : '';   // X reads darkest; dashed while predicted
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, sim, W, H, t0 = null;
-    function size() { W = Math.max(280, Math.round(box.clientWidth)); H = W < 420 ? 230 : 270; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px'; }
+    function size() { W = Math.max(280, Math.round(box.clientWidth)); H = +box.dataset.h || (W < 420 ? 230 : 270); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px'; }
     function X(i, n) { return M.l + (W - M.l - M.r) * i / (n - 1); }
     function Y(v) {
       var h = H - M.t - M.b, f = sim.log ? (Math.log(Math.max(v, sim.lo)) - Math.log(sim.lo)) / (Math.log(sim.hi) - Math.log(sim.lo)) : (v - sim.lo) / (sim.hi - sim.lo);
@@ -952,15 +1008,28 @@ window.ElCard = (function () {
     }
     function txt(x, y, t, anchor, fill) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'start') + '" font-size="12" fill="' + (fill || 'var(--muted)') + '" style="font-family: var(--code)">' + esc(t) + '</text>'; }
     function axes() {
-      // y ticks: the range's ends, and a threshold or set point named on the axis in place of the middle tick
+      // y ticks: the range's ends, and the middle unless a threshold or set point is drawn there (the key names it: a
+      // total's threshold is in the total's own units, so a number for it on X's axis would misread)
       var b = H - M.b, s = '', ticks = sim.log ? [sim.lo * 1.25, sim.hi / 1.4] : [sim.lo, sim.hi].concat(sim.guide === undefined ? [(sim.lo + sim.hi) / 2] : []);
       ticks.forEach(function (v) { var y = Y(v).toFixed(1); s += '<line x1="' + M.l + '" y1="' + y + '" x2="' + (W - M.r) + '" y2="' + y + '" stroke="var(--rule)" stroke-width="0.8"/>' + txt(M.l - 6, +y + 4, sim.log ? (v < 1 ? 'low' : 'high') : (+v.toFixed(1)).toString(), 'end'); });
-      if (sim.guideLab) s += txt(M.l - 6, +Y(sim.guide).toFixed(1) + 4, sim.guideLab, 'end');
       [0, 0.5, 1].forEach(function (f) { var x = (M.l + (W - M.l - M.r) * f).toFixed(1); s += '<line x1="' + x + '" y1="' + M.t + '" x2="' + x + '" y2="' + b + '" stroke="var(--rule)" stroke-width="0.8"/>' + txt(x, b + 16, String(Math.round(sim.T * f)), f === 0 ? 'start' : f === 1 ? 'end' : 'middle'); });
       s += '<line x1="' + M.l + '" y1="' + b + '" x2="' + (W - M.r) + '" y2="' + b + '" stroke="var(--muted)" stroke-width="1.2"/><line x1="' + M.l + '" y1="' + b + '" x2="' + M.l + '" y2="' + M.t + '" stroke="var(--muted)" stroke-width="1.2"/>';
-      return s + txt(M.l, M.t - 10, sim.y + ', arbitrary units', 'start', 'var(--ink)') + txt(W - M.r, H - 4, 'time, arbitrary units', 'end');
+      // standard scientific axes, titles as quantity (unit): the y title rotated up the left edge, the x title centred under the axis
+      var cy = ((M.t + b) / 2).toFixed(1);
+      s += '<text x="12" y="' + cy + '" transform="rotate(-90 12 ' + cy + ')" text-anchor="middle" font-size="12" fill="var(--ink)" style="font-family: var(--code)">' + esc(ytitle()) + '</text>';
+      return s + txt(((M.l + W - M.r) / 2).toFixed(1), M.own ? H - 22 : H - 6, 'time (AU)', 'middle', 'var(--ink)') + txt(0, H - 6, 'AU: arbitrary units', 'start');
+    }
+    // standard scientific axes, on one line each (Kat, 2026-12-02: "Y rotated 90 degrees on the left, and then time
+    // centred"; "(AU) ... define AU as arbitrary units" in the bottom left; "one y-axis should fit on one line")
+    function ytitle() { return sim.y + (sim.log ? ' (AU, log)' : ' (AU)'); }
+    function margins() {   // the left margin: the rotated title, a gap, the widest tick label, a gap
+      var labs = sim.log ? ['high', 'low'] : [sim.lo, sim.hi, (sim.lo + sim.hi) / 2].map(function (v) { return (+v.toFixed(1)).toString(); });
+      M.l = Math.round(15 + 10 + Math.max.apply(null, labs.map(function (l) { return l.length; })) * 7.3 + 6);
+      // the AU definition shares the x title's line, bottom left, unless the two would meet (a phone): then its own line below
+      M.own = 19 * 7.3 + 16 > (M.l + W - M.r) / 2 - 9 * 7.3 / 2; M.b = M.own ? 60 : 44;
     }
     function render(head) {
+      margins();
       var b = H - M.b, s = axes(), dot = '';
       if (sim.band) sim.band.forEach(function (on, i) { if (on && (i === 0 || !sim.band[i - 1])) { var z = i; while (z < sim.band.length && sim.band[z]) z++;
         s += '<rect x="' + X(i, sim.band.length).toFixed(1) + '" y="' + (b - 7) + '" width="' + (X(z - 1, sim.band.length) - X(i, sim.band.length)).toFixed(1) + '" height="7" fill="var(--muted)" opacity="0.45"/>'; } });
@@ -1004,7 +1073,7 @@ window.ElCard = (function () {
     card._raf = requestAnimationFrame(frame);
   }
   function stop(card) { if (card && card._raf) { cancelAnimationFrame(card._raf); card._raf = null; } }
-  return {html: html, detail: detail, openDetail: openDetail, place: place, trace: trace, tracePath: tracePath, TRACE: TRACE, play: play, stop: stop};
+  return {html: html, detail: detail, openDetail: openDetail, place: place, trace: trace, tracePath: tracePath, TRACE: TRACE, play: play, stop: stop, glyph: glyph};
 })();
 </script>"""
     )
@@ -1030,11 +1099,12 @@ def test_control() -> str:
         f'<span>{sw(line.format(c="var(--ink)", d=""))}answer</span>'
         f'<span>{sw(line.format(c="var(--ink)", d=dash))}predicted</span>'
         f'<span class="pt-test-weak">{sw(line.format(c="var(--muted)", d=""))}weak loop</span>'
+        '<span>AU: arbitrary units</span>'
     )
     return (
         '<div class="pt-test">'
-        f'<div class="pt-test-c" role="group" aria-label="test every element with one input"><p class="pt-test-k">test with one input</p><div class="pt-test-b">{btns}</div></div>'
-        '<div class="pt-test-in"><svg class="pt-test-svg" width="248" height="82" viewBox="0 0 248 82" role="img" aria-label="the input every tile receives"></svg>'
+        f'<div class="pt-test-c" role="group" aria-label="test every element with one input"><p class="pt-test-k">test with one input</p><div class="pt-test-b">{btns}</div><p class="pt-test-def">The input is an outside molecule, such as an inducer, that speeds up the making of X, the hub molecule of every circuit.</p></div>'
+        '<div class="pt-test-in"><svg class="pt-test-svg" width="248" height="96" viewBox="0 0 248 96" role="img" aria-label="the input every tile receives"></svg>'
         f'<p class="pt-test-key">{key}</p></div>'
         '<p class="pt-test-say" aria-live="polite"></p></div>'
     )
@@ -1120,7 +1190,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
   var tiles = [].slice.call(box.querySelectorAll('.pt-el[data-i]')), ctl = box.querySelector('.pt-test'), insvg = ctl.querySelector('.pt-test-svg');
   var LAB = {}; [].forEach.call(ctl.querySelectorAll('button'), function (b) { LAB[b.dataset.t] = b.textContent; });
   tiles.forEach(function (b) { b.dataset.label = b.getAttribute('aria-label'); });
-  var TW = 56, TH = 34, IN = {l: 22, r: 8, t: 22, b: 24, w: 248, h: 82};
+  var TW = 56, TH = 34, IN = {l: 22, r: 8, t: 22, b: 38, w: 248, h: 96};
   function results(t) { return runs[t] || (runs[t] = E.map(function (e) { return ElSims.respond(e.kind, e.n, e.k, e.j, t); })); }
   function pts(line, lo, hi, X, Y) { var n = line.length; return line.map(function (v, i) { return X(i / (n - 1)).toFixed(1) + ',' + Y((v - lo) / (hi - lo)).toFixed(1); }).join(' '); }
   function strip(r, x0, x1, y, h) {   // when the input is on, as a band on the time axis
@@ -1142,8 +1212,8 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
   function inputSvg(r) {   // the input, once: the same 0 to 60 the tiles draw, its height on the y axis
     var x0 = IN.l, x1 = IN.w - IN.r, y0 = IN.t, y1 = IN.h - IN.b, X = function (f) { return x0 + (x1 - x0) * f; }, Y = function (v) { return y1 - (y1 - y0) * v; }, s = '';
     [0, 1].forEach(function (v) { s += '<line x1="' + x0 + '" y1="' + Y(v) + '" x2="' + x1 + '" y2="' + Y(v) + '" stroke="var(--rule)" stroke-width="0.8"/>' + txt(x0 - 6, Y(v) + 4, v, 'end'); });
-    [[0, 'start'], [10 / 60, 'middle'], [1, 'end']].forEach(function (c) { s += txt(X(c[0]), IN.h - 8, Math.round(60 * c[0]), c[1]); });
-    s += txt(X(0.5), IN.h - 8, 'time', 'middle');
+    [[0, 'start'], [10 / 60, 'middle'], [1, 'end']].forEach(function (c) { s += txt(X(c[0]), y1 + 16, Math.round(60 * c[0]), c[1]); });
+    s += txt(X(0.5), IN.h - 4, 'time (AU)', 'middle');   // axis titles as quantity (unit), the time title centred on its own line under the ticks
     if (r) {
       var n = r.u.length, d = 'M' + X(0) + ' ' + Y(0);
       r.u.forEach(function (v, i) { d += 'L' + X(i / (n - 1)).toFixed(1) + ' ' + Y(v).toFixed(1); });
@@ -1151,7 +1221,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
       s += '<line class="pt-cur" x1="' + X(still ? 1 : 0) + '" y1="' + y0 + '" x2="' + X(still ? 1 : 0) + '" y2="' + y1 + '" stroke="var(--ink)" stroke-width="1.2"/>';
     }
     s += '<line x1="' + x0 + '" y1="' + y1 + '" x2="' + x1 + '" y2="' + y1 + '" stroke="var(--muted)" stroke-width="1.2"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + y1 + '" stroke="var(--muted)" stroke-width="1.2"/>';
-    insvg.innerHTML = s + txt(x0, 12, 'input, arbitrary units');
+    insvg.innerHTML = s + txt(x0, 12, 'input (AU)');   // AU is defined in the key under this chart
   }
   function sweep(f) {
     tiles.forEach(function (b) { var c = b.querySelector('.pt-clip'); if (c) c.setAttribute('width', (1 + (TW - 2) * f).toFixed(1)); });

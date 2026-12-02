@@ -1,4 +1,4 @@
-// The element cards' live signal strips: one small honest circuit per behaviour, each with ONE knob.
+// The element cards' live strips: one small honest circuit per behaviour, each with ONE knob.
 // The signs permit a range of behaviours; the knob sets a strength (or a pulse length) and the circuit decides.
 // Every line drawn is the circuit's own Euler output; every readout is measured from that output, not written in.
 // Inlined into the page by analysis/interactive.py; checked by `node tools/check_elsims.js`.
@@ -45,7 +45,7 @@ var ElSims = (function () {
     }
     var lv = [];
     ends.slice().sort(function (a, b) { return a - b; }).forEach(function (v) { if (!lv.length || v - lv[lv.length - 1] > 0.2) lv.push(v); });
-    return {lines: lines, log: true, lo: 0.08, hi: L[m] * 1.4, n: lv.length, T: 40, y: 'hub X, log scale',
+    return {lines: lines, log: true, lo: 0.08, hi: L[m] * 1.4, n: lv.length, T: 40, y: 'amount of X',
       key: [['line', 'X, from ' + (m + 1) + ' starting levels']],
       say: lv.length === 1 ? 'every start ends at one level: 1 state' : 'starts end on ' + lv.length + ' levels: ' + lv.length + ' states'};
   }
@@ -65,8 +65,8 @@ var ElSims = (function () {
       if (i % 6 === 0) { tr.push(x); for (k = 0; k < j; k++) tots[k].push(I[k] / 0.8 * 2.2); band.push(anyOn ? 1 : 0); }
     }
     var on_ = x > 2;
-    return {lines: [tr], totals: tots, guide: 2.2, guideLab: 'total 0.80', lo: 0, hi: 4.4, band: band, committed: on_, dose: H * T, T: 30, y: 'switch X',
-      key: [['line', 'X, the switch']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), j > 1 ? 'running total ' + (q + 1) : 'running total']; }), [['guide', 'a total of 0.80'], ['band', 'signal on, height 0.2']]),
+    return {lines: [tr], totals: tots, guide: 2.2, guideLab: 'total 0.80', lo: 0, hi: 4.4, band: band, committed: on_, dose: H * T, T: 30, y: 'amount of X',
+      key: [['line', 'X, the switch']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), j > 1 ? 'running total ' + (q + 1) : 'running total']; }), [['guide', 'a total of 0.80'], ['band', 'input on, height 0.2']]),
       say: (long ? 'long' : 'short') + ' pulse, total ' + fix(H * T) + (j > 1 ? ' each' : '') + (on_ ? ' > 0.80: commits' : ' < 0.80: ignored')};
   }
 
@@ -86,7 +86,7 @@ var ElSims = (function () {
     for (s = 0; s < RING; s++) xs.push(xf * (s === 0 ? 1.6 : 1));             // a push off the steady state
     for (i = 0; i < N; i++) { xs = ringStep(xs, b, 0, dt); full.push(xs[RING - 1]); if (i % 7 === 0) tr.push(xs[RING - 1]); }
     var late = full.slice(Math.round(N * 0.6)), sw = Math.max.apply(null, late) - Math.min.apply(null, late), G = ringGain(b), tick = sw > 0.05 * xf;
-    return {lines: [tr], lo: 0, hi: 4.2, ticks: tick, gain: G, T: 90, y: 'last step of the ring', key: [['line', 'the ring\u2019s fifth step, after a push']],
+    return {lines: [tr], lo: 0, hi: 4.2, ticks: tick, gain: G, T: 90, y: 'amount of X', key: [['line', 'X, the ring\u2019s fifth step, after a push']],
       say: 'loop gain ' + fix(G, 1) + (G > SEC ? ' > ' : ' < ') + fix(SEC) + ', the 5-step threshold: ' + (tick ? 'ticks' : 'settles')};
   }
 
@@ -107,7 +107,7 @@ var ElSims = (function () {
   }
   function relaxCard(strong) {
     var r = relax(strong ? 0.5 : 0.2), per = interval(r.full, Math.round(r.full.length / 2), r.full.length, 1.6, r.dt);
-    return {lines: [r.tr], lo: 0, hi: 3.4, fires: r.fires, T: 200, y: 'self-feeding X', key: [['line', 'X, fed by itself, held back by a slow brake']],
+    return {lines: [r.tr], lo: 0, hi: 3.4, fires: r.fires, T: 200, y: 'amount of X', key: [['line', 'X, fed by itself, held back by a slow brake']],
       say: 'brake ' + (strong ? 'strong: fires and resets, a spike every ' + Math.round(per) : 'weak: holds high at ' + fix(r.level, 1))};
   }
 
@@ -138,10 +138,10 @@ var ElSims = (function () {
     tots = tots.slice(0, na);
     var bmax = Math.max.apply(null, bt) || 1;
     if (opt.integral) tots.push(bt.map(function (v) { return v / bmax * 3.3; }));
-    return {lines: [tr], totals: tots, lo: 0, hi: 4.4, band: band, set: set, holds: stays, letGo: letGo, T: 120, y: 'held state X',
+    return {lines: [tr], totals: tots, lo: 0, hi: 4.4, band: band, set: set, holds: stays, letGo: letGo, T: 120, y: 'amount of X',
       guide: na ? 2.2 : undefined, guideLab: na ? 'total 0.80' : undefined,
       key: [['line', 'X, held by two self-feeding loops']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), (tots.length > 1 ? 'running total ' + (q + 1) : 'running total') + (opt.integral && q === tots.length - 1 ? ', on the brake (scaled)' : '')]; }),
-        na ? [['guide', 'a total of 0.80'], ['band', 'signal on, height 0.2']] : [['band', 'setting pulse']]),
+        na ? [['guide', 'a total of 0.80'], ['band', 'input on, height 0.2']] : [['band', 'input pulse']]),
       say: (na ? (opt.long ? 'long' : 'short') + ' pulse, total ' + fix(0.2 * T) + (na > 1 ? ' each' : '') + (set ? ' > 0.80: ' : ' < 0.80: ') : 'brake ' + (opt.strong ? 'strong: ' : 'weak: ')) + what};
   }
 
@@ -166,8 +166,8 @@ var ElSims = (function () {
     var k0 = Math.round(step / dt), before = cycleMean(full, 0, k0, 2),
       after = cycleMean(full, N - Math.round(60 / dt), N, 2), late = full.slice(N - Math.round(60 / dt)),
       tick = Math.max.apply(null, late) - Math.min.apply(null, late) > 0.5;
-    return {lines: [tr], faint: [runMean(full, interval(full, 0, k0, 2, dt) / dt, 10)], guide: r, guideLab: 'set', lo: 0, hi: 5, mark: step / (N * dt), mean: [before, after], set: r, T: 300, y: 'clock output',
-      key: [['line', 'the clock'], ['faint', 'its mean over one cycle'], ['guide', 'set point'], ['mark', 'push, +3 to production']],
+    return {lines: [tr], faint: [runMean(full, interval(full, 0, k0, 2, dt) / dt, 10)], guide: r, guideLab: 'set', lo: 0, hi: 5, mark: step / (N * dt), mean: [before, after], set: r, T: 300, y: 'amount of X',
+      key: [['line', 'X, the clock'], ['faint', 'its mean over one cycle'], ['guide', 'set point'], ['mark', 'push, +3 to production']],
       ticks: tick,
       say: 'mean ' + fix(before) + ' before the push, ' + fix(after) + ' after: ' + (tick ? 'still ticking' : 'exact, but at rest')};
   }
@@ -188,7 +188,7 @@ var ElSims = (function () {
     var k0 = Math.round(step / dt), w = Math.round(120 / dt);
     var before = interval(full, 0, k0, 1.6, dt), just = interval(full, k0, k0 + Math.round(80 / dt), 1.6, dt), after = interval(full, N - w, N, 1.6, dt);
     return {lines: [tr], faint: [runMean(full, before / dt, 10)], guide: r, guideLab: 'set', lo: 0, hi: 3.4, mark: step / (N * dt), every: [before, just, after], set: r,
-      T: 1100, y: 'firing X', key: [['line', 'X, firing'], ['faint', 'its mean over one cycle'], ['guide', 'set point'], ['mark', 'step in input, +0.15']],
+      T: 1100, y: 'amount of X', key: [['line', 'X, firing'], ['faint', 'its mean over one cycle'], ['guide', 'set point'], ['mark', 'step in input, +0.15']],
       mean: [cycleMean(full, 0, k0, 1.6), cycleMean(full, N - w, N, 1.6)],
       say: 'a spike every ' + Math.round(before) + '; after the step every ' + Math.round(just) + ', then ' + Math.round(after) + ' again'};
   }

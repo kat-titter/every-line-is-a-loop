@@ -528,10 +528,7 @@ figure.hero { margin: 0 0 var(--s5); }
 .ecard .ec-knob button:focus-visible, .el-detail .ec-knob button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .ecard .ec-read, .el-detail .ec-read { font: 400 var(--t1)/1.45 var(--sans); color: var(--ink); margin: var(--s1) 0 0; font-variant-numeric: tabular-nums; }
 /* behaviour as a range, and a blank's three lines: a run-in label, then one short line */
-.ecard .ec-range, .el-detail .ec-range { margin: var(--s2) 0; }
-.ecard .ec-range p, .el-detail .ec-range p { font: 400 var(--t1)/1.45 var(--sans); color: var(--ink); margin: 0 0 var(--s1); }
-.ecard .ec-rk, .el-detail .ec-rk { font: 400 var(--t1)/1.4 var(--code); color: var(--muted); margin-right: 0.45em; }
-.ecard .ec-range i, .el-detail .ec-range i { font-style: normal; color: var(--muted); }
+.ecard .ec-rk { font: 400 var(--t1)/1.4 var(--code); color: var(--muted); margin-right: 0.45em; }
 /* an element's detail: a dialog with room to read it. Left, shape and the range its signs permit; right, the circuit run
    large (axes labelled, the key below the plot, one knob); below, what it could be and the census evidence. */
 .ecard .ec-go { display: inline-flex; align-items: center; min-height: 40px; margin: 2px 0 -7px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; font: 500 var(--t2)/1.35 var(--sans); cursor: pointer; }
@@ -542,25 +539,42 @@ figure.hero { margin: 0 0 var(--s5); }
 .el-detail .ed-head .ec-top { grid-column: 1; }
 .el-detail .ed-head .ec-t { grid-column: 1; font-size: var(--t5); margin: var(--s1) 0 0; }
 .el-detail .ed-x { grid-column: 2; grid-row: 1 / span 2; align-self: start; width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--ink); font: 400 24px/1 var(--sans); cursor: pointer; }
-.el-detail .ed-body { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; grid-template-areas: "a sim" "b sim"; grid-template-rows: auto 1fr; gap: var(--s2) var(--s6); padding: var(--s5); }
-.el-detail .ed-a { grid-area: a; } .el-detail .ed-b { grid-area: b; } .el-detail .ed-right { grid-area: sim; }
+.el-detail .ed-body { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; align-items: start; gap: var(--s4) var(--s6); padding: var(--s5); }
+/* two columns of blocks; balance() in ElCard packs the movable ones so both columns end together */
+.el-detail .ed-col { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.el-detail .ed-blk { display: flow-root; min-width: 0; }
+.el-detail .ed-blk > .ec-fh:first-child, .el-detail .ed-blk > .ec-h:first-child { margin-top: 0; }
+/* one label style for every block in the dialog (Kat, 2026-12-02: one font, then another, read as clutter); a rule above each evidence block */
+.el-detail .ec-h { font: 400 var(--t1)/1.4 var(--code); letter-spacing: 0.02em; text-transform: none; }
+/* the summary: one table, plain sans, labels muted on the left, values in ink */
+.el-detail .ed-sum { width: 100%; border-collapse: collapse; margin: var(--s1) 0 0; font: 400 var(--t2)/1.45 var(--sans); }
+.el-detail .ed-sum th, .el-detail .ed-sum td { font: 400 var(--t2)/1.45 var(--sans); letter-spacing: 0; text-transform: none; vertical-align: top; text-align: left; background: none; }
+.el-detail .ed-sum th { width: 1%; padding: var(--s2) var(--s4) var(--s2) 0; white-space: nowrap; color: var(--muted); }
+.el-detail .ed-sum td { padding: var(--s2) 0; color: var(--ink); }
+.el-detail .ed-sum tr + tr th, .el-detail .ed-sum tr + tr td { border-top: 1px solid var(--rule); }
+.el-detail .ed-q { color: var(--muted); }
+/* census models: the name, then its BioModels entry (model and SBML) and its paper */
+.el-detail .ed-models { list-style: none; margin: 0; padding: 0; font: 400 var(--t2)/1.45 var(--sans); color: var(--ink); }
+.el-detail .ed-models li { margin: 0 0 var(--s2); }
+.el-detail .ed-models a { display: inline-block; margin-left: var(--s2); color: var(--muted); text-decoration: underline; text-underline-offset: 2px; font-size: var(--t1); }
+.el-detail .ed-models a:hover { color: var(--ink); }
 .el-detail .ed-a .ec-glyph svg { width: 210px; height: auto; }
 .el-detail .ed-a .ec-d { font-size: var(--t3); }
-.el-detail .ec-range p, .el-detail .ec-l { font-size: var(--t2); }
+.el-detail .ec-l { font-size: var(--t2); }
 .el-detail .ed-sim { min-width: 0; }
 .el-detail .ed-plot { display: block; width: 100%; overflow: visible; }
 .el-detail .ed-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: var(--s2) 0 0; }
 .el-detail .ed-key span { display: inline-flex; align-items: center; gap: var(--s2); }
 .el-detail .ec-knob { margin-top: var(--s3); }
 .el-detail .ec-knob button { min-height: 36px; font-size: var(--t2); padding: 0 var(--s4); }
-.el-detail .ec-read { font: 500 var(--t2)/1.4 var(--code); color: var(--ink); white-space: normal; text-align: right; }
+.el-detail .ec-read { font: 500 var(--t2)/1.4 var(--code); color: var(--ink); white-space: normal; text-align: left; }
 .el-detail .ed-note { font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: var(--s3) 0 0; }
-.el-detail .ed-more { padding: 0 var(--s5) var(--s5); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 var(--s6); }
-.el-detail .ed-more .ec-h { grid-column: 1 / -1; }
+.el-detail .ed-more { padding: 0 var(--s5) var(--s5); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s4) var(--s6); }
+.el-detail .ed-more[hidden] { display: none; }
 @media (max-width: 760px) {
   .el-detail { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
   .el-detail .ed-head { padding: var(--s4) var(--s4) var(--s3); }
-  .el-detail .ed-body { grid-template-columns: 1fr; grid-template-areas: "a" "sim" "b"; grid-template-rows: auto; gap: var(--s4); padding: var(--s4); }
+  .el-detail .ed-body { grid-template-columns: 1fr; gap: var(--s4); padding: var(--s4); }
   .el-detail .ed-more { padding: 0 var(--s4) var(--s4); }
 }
 
@@ -633,6 +647,7 @@ figure.hero { margin: 0 0 var(--s5); }
 .pt-test-b button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .pt-test-b button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .pt-test-in { flex: 0 0 auto; }
+.pt-test-def { font: 400 var(--t1)/1.45 var(--sans); color: var(--muted); max-width: 52ch; margin: var(--s2) 0 0; }
 figure.fig .pt-test svg { display: inline-block; width: auto; height: auto; max-width: none; }
 figure.fig .pt-test .pt-test-svg { display: block; }
 .pt-test-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); max-width: 248px; font: 400 var(--t1)/1.4 var(--sans); color: var(--muted); margin: var(--s1) 0 0; }
@@ -1647,6 +1662,36 @@ def list_census_rows(*, struct, dyn, usable, **_):
     return dict(ex_rows=ex_rows)
 
 
+def model_paper(mid: str) -> str:
+    """The paper a curated model cites for itself (the isDescribedBy in its model-level SBML annotation), as a PubMed or
+    DOI link; '' if the model names none. 617 of the 640 curated models cite PubMed, 15 a DOI (2026-12-02)."""
+    p = ROOT / 'data' / 'r31_curated' / f'{mid}.xml'
+    if not p.exists():
+        return ''
+    t = p.read_text(encoding='utf-8', errors='replace')
+    m = re.search(r'<model\b', t)
+    if not m:
+        return ''
+    ann = re.search(r'<annotation>(.*?)</annotation>', t[m.start() :], re.S)
+    first_list = t.find('<listOf', m.start())
+    if not ann or (first_list > 0 and m.start() + ann.start() > first_list):
+        return ''  # the model element has no annotation of its own
+    d = re.search(r'isDescribedBy>(.*?)</bqmodel:isDescribedBy', ann.group(1), re.S)
+    res = re.findall(r'rdf:resource="([^"]*)"', d.group(1)) if d else []
+    for r in res:
+        if '/pubmed/' in r:
+            return f'https://pubmed.ncbi.nlm.nih.gov/{r.rsplit("/", 1)[1]}/'
+    for r in res:
+        if '/doi/' in r:
+            return 'https://doi.org/' + r.split('/doi/', 1)[1]
+    return res[0].replace('http://', 'https://', 1) if res else ''
+
+
+def biomd(model_id: str) -> str:
+    """A census row's model id ('507') as its BioModels id (BIOMD0000000507)."""
+    return 'BIOMD' + model_id.zfill(10)
+
+
 def find_candidates(*, struct, integ_rows, **_):
     """Candidates for the blanks, from the loose and paired running-total readings."""
     # loose and paired readings of the running totals, as in tabulate.py, to list candidates for the blanks
@@ -1694,21 +1739,16 @@ def build_hero_elements(*, struct, ex_rows, near_el, pair_el, small, **_):
         shows = {'holds two states': 'holds two states', 'ticks': 'ticks', 'fires and resets': 'ticks'}.get(
             EL.describe(n_, k_, j_)['traces'][0]
         )
+        # census models travel as [name, BioModels id, paper link], so the detail can link out to the model and its paper
         for x in inside:
             nm = short.get(x['id'])
-            if nm and nm not in census_ex and x['does'] == shows:
-                census_ex.append(nm)
-        cands = (
-            []
-            if inside
-            else sorted(
-                {
-                    clip(struct[mid].get('name') or mid)
-                    for mid in near_el
-                    if near_el[mid] == num or pair_el.get(mid) == num
-                }
-            )
-        )
+            if nm and nm not in [c[0] for c in census_ex] and x['does'] == shows:
+                census_ex.append([nm, biomd(x['id']), model_paper(biomd(x['id']))])
+        cand_ids = {}
+        for mid in sorted(near_el):
+            if not inside and (near_el[mid] == num or pair_el.get(mid) == num):
+                cand_ids.setdefault(clip(struct[mid].get('name') or mid), mid)
+        cands = [[nm, mid, model_paper(mid)] for nm, mid in sorted(cand_ids.items())]
         essay_ex = EL.ESSAY_EXAMPLES.get(e, [])
         status = 'found' if inside else 'known' if essay_ex else 'candidate' if cands else 'blank'
         D_ = EL.describe(n_, k_, j_)

@@ -107,7 +107,7 @@ def _totals_clause(kind: str, j: int) -> str:
     if kind == 'accum':
         if j == 1:
             return f'Its running total {ACCUM}.'
-        return f'Each of its {NUMWORD[j]} running totals adds up one signal, and it commits once {"both" if j == 2 else "all three"} are full.'
+        return f'Each of its {NUMWORD[j]} running totals adds up one input, and it commits once {"both" if j == 2 else "all three"} are full.'
     # both kinds present at once (j >= 2)
     if j == 2:
         return f'One running total {ADAPT}; the other {ACCUM}.'
@@ -158,16 +158,16 @@ RANGE = {
         'brake strength against the two self-feeding loops: weak holds, strong lets go',
     ),
     'commit': (
-        'ignoring a signal, or committing to it for good',
-        "the signal's total, height times time, against a threshold, not its height alone",
+        'ignoring an input, or committing to it for good',
+        "the input's total, height times time, against a threshold, not its height alone",
     ),
     'timer': (
         'letting go late or early, but never holding for good',
         'brake strength sets when: the total fills while the state holds, and the hold ends once it is full',
     ),
     'commitFade': (
-        'ignoring a signal, or committing to it and later letting go',
-        "the signal's total decides whether it commits; the brake decides how long it holds",
+        'ignoring an input, or committing to it and later letting go',
+        "the input's total decides whether it commits; the brake decides how long it holds",
     ),
     'relaxAdapt': (
         'firing faster for a while, then at its old pace',
@@ -207,15 +207,15 @@ def card_totals(n: int, k: int, j: int) -> str:
     kind, _ = headline(n, k, j)
     if kind == 'commit':
         if j == 1:
-            return 'Its running total adds up the signal; it commits once the total passes a threshold.'
-        return f'It commits only once {"both" if j == 2 else "all three"} of its signals have built up, each in its own running total.'
+            return 'Its running total adds up the input; it commits once the total passes a threshold.'
+        return f'It commits only once {"both" if j == 2 else "all three"} of its inputs have built up, each in its own running total.'
     if kind == 'timer':
         return (
             'Read on its brake, the total fills while the state holds, so the hold always ends. Read on a self-feeding '
-            'loop instead, it would commit the state once its signal had built up.'
+            'loop instead, it would commit the state once its input had built up.'
         )
     if kind == 'commitFade':
-        lead = 'One running total adds up the signal and commits it' if j == 2 else 'Two running totals add up their signals, and it commits once both are full'
+        lead = 'One running total adds up the input and commits it' if j == 2 else 'Two running totals add up their inputs, and it commits once both are full'
         return lead + '; read on the brake, the ' + ('other' if j == 2 else 'third') + ' makes the hold end on time.'
     # the brake reading: as many totals on brakes as there are brakes, the rest forced onto self-feeding loops
     B = min(j, k)
@@ -231,9 +231,9 @@ def card_totals(n: int, k: int, j: int) -> str:
             f'hold it even against {RAMP[B]}, as control\u2019s internal model principle says.'
         )
     if A:
-        return line + f' The {"other" if j == 2 else "third"} would commit it once its signal had built up.'
+        return line + f' The {"other" if j == 2 else "third"} would commit it once its input had built up.'
     if forced < B:
-        return line + ' Read on a self-feeding loop instead, a total would commit it once its signal had built up.'
+        return line + ' Read on a self-feeding loop instead, a total would commit it once its input had built up.'
     return line
 
 
