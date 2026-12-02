@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import pathlib
 
 SVG = ''  # the stylesheet gives every svg the page's sans; a presentation attribute here would name a font the page never loads
 MINUS = '−'
@@ -732,6 +733,12 @@ TRACE = {
     'holds, then fades': 'M1 13H5V3H17C23 3 25 13 31 13',
     'adapts exactly': 'M1 12H8V3C13 3 17 12 31 12',
     'adds up, commits': 'M1 14L17 9L19 2H31',
+    # the running-total headlines: the parent's behaviour plus what the total changes (analysis/elements.headline)
+    'commits on its total': 'M1 14L17 9L19 2H31',
+    'holds, lets go on time': 'M1 13H4V3H22V13H31',
+    'commits, then lets go': 'M1 14L9 11L11 3H22V13H31',
+    'fires, pace comes back': 'M1 13Q5 12 7 3L8 13Q10 12 11 3L12 13Q14 12 15 3L16 13Q20 12 22 3L23 13Q27 12 29 3L30 13',
+    'ticks, keeps its mean': 'M1 10Q3 4 5 10T9 10Q11 1 13 7T17 7Q19 3 21 9T25 10T29 10',
 }
 
 
@@ -762,8 +769,12 @@ def element_card_js() -> str:
     """One card renderer shared by the hero and the table: what an element does, drawn.
     window.ElCard.html(el) builds the card; window.ElCard.place(card, x, y, r, w, h, avoid, ry) puts it beside a point
     (r clears it sideways, ry below and above; ry defaults to r)."""
+    sims = (pathlib.Path(__file__).with_name('elcard_sims.js')).read_text(encoding='utf-8')
     return (
-        """<script>
+        '<script>\n'
+        + sims
+        + """</script>
+<script>
 window.ElCard = (function () {
   var TRACE = """
         + json.dumps(TRACE)
@@ -788,12 +799,13 @@ window.ElCard = (function () {
     var s = toward(x1, y1, cx, cy, 12.5), e = toward(x2, y2, cx, cy, 13.5);
     // the head is the page's shared marker: fx-arrow activates, fx-bar represses
     return '<path d="M' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + 'Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + e[0].toFixed(1) + ' ' + e[1].toFixed(1) +
-      '" fill="none" stroke="' + (kind === 'act' ? 'var(--accent-text)' : 'var(--accent2-text)') + '" stroke-width="1.4" marker-end="url(#' + (kind === 'act' ? 'fx-arrow' : 'fx-bar') + ')"/>';
+      '" fill="none" stroke="' + (kind === 'act' ? 'var(--ink)' : 'var(--accent2-text)') + '" stroke-width="1.4" marker-end="url(#' + (kind === 'act' ? 'fx-arrow' : 'fx-bar') + ')"/>';
   }
+  // a running total is a square in its own shade of one blue (total 1 lightest), the same shade as its line in the detail plot
   function node(x, y, lab, integ) {
     return integ
-      ? '<rect x="' + (x - 11) + '" y="' + (y - 11) + '" width="22" height="22" rx="4" fill="var(--accent-tint)" stroke="var(--muted)" stroke-width="1.4"/>' +
-        '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-size="16" font-style="italic" style="font-family: var(--serif)" fill="var(--ink)">∫</text>'
+      ? '<rect x="' + (x - 11) + '" y="' + (y - 11) + '" width="22" height="22" rx="4" fill="var(--tot-tint)" stroke="var(--tot' + integ + ')" stroke-width="2"/>' +
+        '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-size="16" font-style="italic" style="font-family: var(--serif)" fill="var(--tot' + integ + ')">∫</text>'
       : '<circle cx="' + x + '" cy="' + y + '" r="11" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.4"/>' +
         '<text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">' + lab + '</text>';
   }
@@ -807,7 +819,7 @@ window.ElCard = (function () {
     H = n === 1 ? 44 : n === 2 ? 80 : 112;
     var ys = n === 1 ? [H / 2] : n === 2 ? [H / 2 - 20, H / 2 + 20] : [H / 2 - 38, H / 2, H / 2 + 38], hx = 18, sx = 112, nodes = node(hx, H / 2, 'X');
     for (i = 0; i < n; i++) {
-      var brake = i >= n - k, integ = i >= n - j;
+      var brake = i >= n - k, integ = i >= n - j ? i - (n - j) + 1 : 0;
       out += edge(hx, H / 2, sx, ys[i], 9, 'act') + edge(sx, ys[i], hx, H / 2, 9, brake ? 'rep' : 'act');
       nodes += node(sx, ys[i], 'YZW'[i], integ);
     }
@@ -826,41 +838,83 @@ window.ElCard = (function () {
     if (e.j) parts.push(e.j > 1 ? e.j + ' through running totals' : 'one through a running total');
     return parts.join(' \u00b7 ');
   }
-  // one card, read like a chemical element in Figure 6: shape, then behaviour, then function; the census evidence follows once pinned
-  function html(e) {
+  // one card, read like a chemical element in Figure 6: shape, then behaviour. The card stays short: once pinned it adds
+  // the headline trace and one button into the element's detail (a dialog with the circuit run large, see detail()).
+  var REG = {};
+  function head(e) {
     // a count that the explorer can list is a link to that list (the models on this square); it works once the card is pinned
     var st = STATUS[e.status](e), lab = e.symHtml.replace(/<[^>]+>/g, '') + ', ' + e.name;
     if (e.count > 0 && (e.status === 'found' || e.num === 0) && document.getElementById('ex')) st = '<a class="ec-open" href="#ex" data-el="' + e.num + '" data-lab="' + esc(lab) + '">' + st + '</a>';
-    // the three worked elements lead with a door to their walk-through; the rest get a live signal strip (below)
-    var door = e.walk ? '<p class="ec-door"><a href="' + e.walk.href + '">Walk through the ' + esc(e.walk.name) + ' \u2192</a></p>' : '';
-    var h = '<div class="ec-top"><span class="ec-k">element ' + e.num + '</span><span class="ec-s ec-' + e.status + '">' + st + '</span></div>' +
-      '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p>' + door +
-      '<p class="ec-fh">shape</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
-      '<p class="ec-key"><span class="sp">\u2192 switches on</span><span class="sn">\u22a3 switches off</span>' + (e.j ? '<span>\u222b running total</span>' : '') + '</p></div>' +
-      '<p class="ec-sw">' + esc(shapeWords(e)) + '</p>' +
-      '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' +
-      // the live strip, right after the sentence: the headline behaviour run from the element's own loop signs (see simFor);
-      // the worked three lead with a door instead (above). The named-trace list follows.
-      (e.walk ? '' :
-        '<div class="ec-sim" data-n="' + e.n + '" data-k="' + e.k + '" data-j="' + e.j + '" data-word="' +
-        esc(e.predicted ? e.traces[e.traces.length - 1] : e.traces[0]) + '" data-pred="' + (e.predicted ? 1 : '') +
-        '"><svg class="ec-sim-svg" viewBox="0 0 232 56" preserveAspectRatio="none" aria-hidden="true"><g class="ec-sim-g"></g></svg></div>') +
-      '<ul class="ec-tr">' + e.traces.map(function (w, i) {
-        var pred = e.predicted && i > 0;
-        return '<li>' + trace(w, pred) + '<span>' + esc(w) + (pred ? ' <i>predicted</i>' : '') + '</span></li>';
-      }).join('') + '</ul>';
-    // function and the census evidence read once the card is pinned; the hover peek stays to shape and behaviour
+    return '<div class="ec-top"><span class="ec-k">element ' + e.num + '</span><span class="ec-s ec-' + e.status + '">' + st + '</span></div>' +
+      '<p class="ec-t"><span class="ec-sym">' + e.symHtml + '</span>' + esc(e.name) + '</p>';
+  }
+  function shape(e) {
+    return '<p class="ec-fh">shape</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
+      '<p class="ec-key"><span class="sp">\u2192 switches on</span><span class="sn">\u22a3 switches off</span>' + (e.j ? '<span class="st">\u222b running total' + (e.j > 1 ? 's, a shade each' : '') + '</span>' : '') + '</p></div>' +
+      '<p class="ec-sw">' + esc(shapeWords(e)) + '</p>';
+  }
+  function traces(e) {
+    return '<ul class="ec-tr">' + e.traces.map(function (w, i) {
+      var pred = e.predicted && i > 0;
+      return '<li>' + trace(w, pred) + '<span>' + esc(w) + (pred ? ' <i>predicted</i>' : '') + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function html(e) {
+    REG[e.num] = e;
+    // the three worked elements lead to their walk-through; the rest open their detail, where the circuit runs large
+    var go = e.walk ? '<p class="ec-door"><a href="' + e.walk.href + '">Walk through the ' + esc(e.walk.name) + ' \u2192</a></p>'
+      : ElSims.KNOB[e.kind] ? '<p class="ec-door"><button type="button" class="ec-go" data-num="' + e.num + '">Run it, and what decides it \u2192</button></p>' : '';
+    return head(e) + shape(e) + '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' + traces(e) + go;
+  }
+  // the detail: the same element, room to read it. Left, shape and the range its signs permit; right, the circuit run
+  // large with labelled axes, a key outside the plot and one knob; below, what it could be and the census evidence.
+  function detail(e) {
+    var k = ElSims.KNOB[e.kind], rk = function (lab, txt, tail) { return '<p><span class="ec-rk">' + lab + '</span>' + esc(txt) + (tail || '') + '</p>'; };
+    var left = shape(e) + '<p class="ec-fh">behaviour</p><p class="ec-d">' + esc(e.does) + '</p>' + traces(e);
+    var range = '<p class="ec-fh">a range, not one behaviour</p><div class="ec-range">' + rk('permits', e.permits) + rk('decided by', e.decided) +
+      (e.totals ? rk('\u222b totals', e.totals) : '') +
+      (e.test || []).map(function (t, q) { return '<p><span class="ec-rk">' + (q ? 'build it with' : 'test it with') + '</span><b>' + esc(t[0]) + '</b>: ' + esc(t[1]) + '</p>'; }).join('') + '</div>';
+    var right = '<div class="ed-sim ec-sim" data-kind="' + e.kind + '" data-n="' + e.n + '" data-k="' + e.k + '" data-j="' + e.j + '" data-pred="' + (e.predicted ? 1 : '') + '">' +
+      '<div class="pane-h"><span class="pane-k">signal</span><output class="pane-r ec-read" aria-live="polite"></output></div>' +
+      '<svg class="ed-plot" role="img" aria-label="' + esc('A small circuit with ' + shapeWords(e) + ', run in the browser: ' + e.word) + '"></svg>' +
+      '<p class="ed-key"></p>' +
+      '<div class="ec-knob" role="group" aria-label="' + k[0] + '"><span class="ec-knob-k">' + k[0] + '</span>' +
+      '<button type="button" data-v="1" aria-pressed="true">' + esc(k[1]) + '</button><button type="button" data-v="0" aria-pressed="false">' + esc(k[2]) + '</button></div>' +
+      '<p class="ed-note">A sketch, not a measurement: a small circuit with this shape, ' + (e.predicted ? 'its behaviour predicted from the shape, ' : '') +
+      'run in your browser. Units are arbitrary; the readout is measured from the run.</p></div>';
     var more = '';
-    // function: the cellular roles the essay names; for a blank, the job the address predicts
-    if (e.essay.length) more += '<p class="ec-fh">function</p><p class="ec-x">' + e.essay.slice(0, 5).map(esc).join(', ') + '</p>';
-    else if (e.look) more += '<p class="ec-fh">' + (e.status === 'found' ? 'function' : 'predicted function') + '</p><p class="ec-l">' + esc(e.look) + '</p>';
+    if (e.essay.length) more += '<p class="ec-h">function</p><p class="ec-x">' + e.essay.slice(0, 5).map(esc).join(', ') + '</p>';
+    else if (e.could) more += '<p class="ec-h">if it exists</p><div class="ec-range">' + rk('could explain', e.could, ' <i>(speculative)</i>') +
+      rk('why not found', e.missed) + rk('look next', e.next) + '</div>';
+    else if (e.look) more += '<p class="ec-h">' + (e.status === 'found' ? 'function' : 'predicted function') + '</p><p class="ec-l">' + esc(e.look) + '</p>';
     if (e.observed.length) more += '<p class="ec-h">what its curated models do</p><ul class="ec-tr ec-obs">' + e.observed.map(function (d) {
       return '<li>' + trace(d[0]) + '<span>' + esc(d[0]) + '</span><b>' + d[1] + '</b></li>'; }).join('') + '</ul>';
     if (e.examples.length) more += '<p class="ec-h">example models</p><p class="ec-x">' + e.examples.slice(0, 4).map(esc).join(', ') + '</p>';
     if (e.candidates.length) more += '<p class="ec-h">candidates, <a href="#loose-reading">loose reading</a></p><p class="ec-l">' + e.candidates.map(esc).join('; ') + '</p>';
-    if (more) h += '<div class="ec-more">' + more + '</div>';
-    return h;
+    return '<div class="ed-head">' + head(e) + '<button type="button" class="ed-x" aria-label="Close">\u00d7</button></div>' +
+      '<div class="ed-body"><div class="ed-a">' + left + '</div><div class="ed-right">' + right + '</div><div class="ed-b">' + range + '</div></div>' + (more ? '<div class="ed-more">' + more + '</div>' : '');
   }
+  // one dialog for the page, filled per element; a click inside it stays inside (a pinned card behind it keeps its pin)
+  var dlg = null;
+  function openDetail(num) {
+    var e = REG[num]; if (!e) return;
+    if (!dlg) {
+      dlg = document.createElement('dialog'); dlg.className = 'el-detail'; document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (ev) {
+        if (ev.target === dlg || ev.target.closest('.ed-x')) dlg.close();     // the backdrop or the close button
+        else if (ev.target.closest('a[href^="#"]')) { dlg.close(); return; }   // a link into the essay leaves it; the page's own handlers act
+        ev.stopPropagation();
+      });
+      dlg.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') ev.stopPropagation(); });
+      dlg.addEventListener('close', function () { stop(dlg); if (dlg._from) dlg._from.focus(); });
+      addEventListener('resize', function () { if (dlg.open && dlg._redraw) dlg._redraw(); });
+    }
+    dlg._from = document.activeElement;
+    dlg.setAttribute('aria-label', 'element ' + e.num + ', ' + e.name);
+    dlg.innerHTML = detail(e); dlg.showModal(); dlg.querySelector('.ed-x').focus();
+    play(dlg);
+  }
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.ec-go'); if (b) { ev.stopPropagation(); openDetail(+b.dataset.num); } }, true);
   // beside the point, never over it: right, left, below, above; among the spots that fit, the one covering the fewest of
   // the rects in avoid. On a phone the card is a fixed sheet at the bottom, or at the top when the point is in the lower half.
   function place(card, x, y, r, w, h, avoid, ry) {
@@ -875,109 +929,114 @@ window.ElCard = (function () {
     var fit = fits.reduce(function (b, s) { return hits(s) < hits(b) ? s : b; }, fits[0]);
     card.style.left = fit[0] + 'px'; card.style.top = fit[1] + 'px';
   }
-  // ---- the live signal strip: one honest circuit ODE per behaviour, picked by the element's own loop signs ----
-  // Each is a small Euler run of a real circuit that genuinely shows the behaviour (verified in analysis against the
-  // hand-tuned figures): a positive loop is bistable, a delayed negative ring ticks, a brake-plus-running-total
-  // returns exactly, a running total feeding a switch adds up and commits. No behaviour is faked; the drawn line is
-  // the circuit's own output. a = n - k amplifying loops, k braking, j running totals.
-  var SB = 4.0, BAS = 0.05;
-  function hup(v) { var q = v * v * v; return q / (1 + q); }
-  function hdn(v) { var q = v * v * v; return 1 / (1 + q); }
-  function hk(v, K, P, up) { var q = Math.pow(v / K, P); return up ? q / (1 + q) : 1 / (1 + q); }
-  function simBistable() {                                   // holds two states: hub + positive partner, two starts end apart
-    var out = [], dt = 0.02, N = Math.round(60 / dt);
-    [true, false].forEach(function (xh) {
-      var x = xh ? SB : 0.02, p = xh ? SB : 0.02, tr = [], i;
-      for (i = 0; i < N; i++) { x += dt * (SB * (BAS + (1 - BAS) * hup(p)) - x); p += dt * (SB * hup(x) - p); if (i % 5 === 0) tr.push(x); }
-      out.push(tr);
-    });
-    return {lines: out, lo: 0, hi: SB};
-  }
-  function simRing(k, a) {                                   // ticks / fires: 3-stage negative ring with a delay; gain grows with k, a positive loop sharpens it
-    var m = 0.6, c = 0.2, nn = 0.05, hist = [], dt = 0.02, N = Math.round(120 / dt), nd = Math.round(6.0 / dt), tr = [], i;
-    var Kfb = 0.5 / (1 + 0.5 * (k - 1)), P = a >= 1 ? 5 : 4;
-    for (i = 0; i < N; i++) { hist.push(nn); var nlag = i - nd >= 0 ? hist[i - nd] : hist[0];
-      var drive = hk(nlag, Kfb, P, false); m += dt * (drive - m); c += dt * (m - c); nn += dt * (c - nn); if (i % 5 === 0) tr.push(nn); }
-    return {lines: [tr], lo: 0, hi: 1, loop: true};
-  }
-  function simHoldFade() {                                   // holds, then fades: a bistable hold eroded by a slow running total
-    var x = SB, p = SB, s = 0, dt = 0.02, N = Math.round(120 / dt), tr = [], i;
-    for (i = 0; i < N; i++) { var t = i * dt; x += dt * (SB * (BAS + (1 - BAS) * hup(p)) / (1 + (s / 3.0) * (s / 3.0)) - x);
-      p += dt * (SB * hup(x) - p); s += dt * (t > 25 ? x / 70.0 : 0); if (i % 5 === 0) tr.push(x); }
-    return {lines: [tr], lo: 0, hi: SB};
-  }
-  function simAdapt() {                                      // adapts exactly: integral feedback; a step in, a dip, exact return (start at the set point so it reads flat first)
-    var A = 1 / 3, m = 1.653, dt = 0.02, N = Math.round(100 / dt), tr = [], i;
-    for (i = 0; i < N; i++) { var t = i * dt, L = t < 28 ? 0 : 5; var z = 2 * (m - 2) - Math.log(1 + L);
-      A = 1 / (1 + Math.exp(-z)); m += dt * (0.1 - 0.3 * A); m = Math.max(0, Math.min(8, m)); if (i % 5 === 0) tr.push(A); }
-    return {lines: [tr], lo: 0, hi: 1};
-  }
-  function simAccum() {                                      // adds up, commits: a running total of a pulse feeds a switch, and it flips
-    var x = 5 * 0.05, y = 0, I = 0, dt = 0.01, N = Math.round(24 / dt), tr = [], i;
-    var swh = function (yy) { return 0.05 + 0.95 * yy * yy * yy / (1 + yy * yy * yy); };
-    for (i = 0; i < N; i++) { var t = i * dt, on = t >= 1 && t < 7; I += dt * (on ? 0.2 : 0);
-      x += dt * (5 * swh(y) - x); y += dt * (I * x - y) / 0.2; if (i % 2 === 0) tr.push(x); }
-    return {lines: [tr], lo: 0, hi: 5};
-  }
-  function simCount() {                                      // counts: a bare running total, no loop to stop it
-    var x = 0, dt = 0.1, N = Math.round(60 / dt), tr = [], i;
-    for (i = 0; i < N; i++) { x += dt * 0.08; if (i % 2 === 0) tr.push(x); }
-    return {lines: [tr], lo: 0, hi: 5};
-  }
-  function simFor(word, n, k, j) {
-    var a = n - k;
-    if (word === 'holds two states') return simBistable();
-    if (word === 'ticks' || word === 'fires and resets') return simRing(k, a);
-    if (word === 'holds, then fades') return simHoldFade();
-    if (word === 'adapts exactly') return simAdapt();
-    if (word === 'adds up, commits') return simAccum();
-    if (word === 'counts') return simCount();
-    return null;                                             // unknown behaviour: fall back to the static glyph (no claim beyond the trace)
-  }
-  var SW = 232, SH = 56, PADX = 6, PADT = 9, PADB = 11;
-  function strokePts(tr, lo, hi) {
-    var w = SW - 2 * PADX, h = SH - PADT - PADB;
-    return tr.map(function (v, i) {
-      var y = PADT + h * (1 - (v - lo) / (hi - lo + 1e-9));
-      return (PADX + w * i / (tr.length - 1)).toFixed(1) + ',' + Math.max(PADT, Math.min(PADT + h, y)).toFixed(1);
-    });
-  }
-  // start the strip in a pinned card; one rAF per card, cancelled by stop(). Honours prefers-reduced-motion (draws whole, still).
+  // ---- the detail's signal pane: ElSims runs the circuit at the knob's setting; play() draws it large and sweeps a cursor ----
+  // The plot is drawn at the pane's own pixel width, so its 12 px labels stay 12 px on a phone; the key sits outside it.
+  var M = {l: 76, r: 14, t: 24, b: 40};
   function play(card) {
     stop(card);
     var box = card.querySelector('.ec-sim'); if (!box) return;
-    var g = box.querySelector('.ec-sim-g'); if (!g) return;
-    var pred = !!box.dataset.pred, col = pred ? 'var(--muted)' : 'var(--ink)', da = pred ? ' stroke-dasharray="4 3"' : '';
-    var sim = simFor(box.dataset.word, +box.dataset.n, +box.dataset.k, +box.dataset.j);
-    if (!sim) { g.innerHTML = '<path d="' + tracePath(box.dataset.word, PADX + 6, (SH - 16) / 2) + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linecap="round"' + da + '/>'; return; }
-    var pts = sim.lines.map(function (tr) { return strokePts(tr, sim.lo, sim.hi); });
-    var base = '<line x1="' + PADX + '" y1="' + (SH - PADB) + '" x2="' + (SW - PADX) + '" y2="' + (SH - PADB) + '" stroke="var(--rule)" stroke-width="1"/>';
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function render(head) {
-      var s = base, dot = '';
-      pts.forEach(function (line, li) {
-        var dash = li === 1 ? ' stroke-dasharray="5 4"' : da, sw = li === 0 ? 1.8 : 1.4;
-        var up = still ? line : line.slice(0, Math.max(2, Math.round(head * (line.length - 1)) + 1));
-        s += '<polyline points="' + line.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" opacity="0.2" stroke-linecap="round"' + dash + '/>';
-        s += '<polyline points="' + up.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round"' + dash + '/>';
-        if (!still && up.length) { var p = up[up.length - 1].split(','); dot += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="' + col + '"/>'; }
-      });
-      g.innerHTML = s + dot;
+    var svg = box.querySelector('.ed-plot'), read = box.querySelector('.ec-read'), keyEl = box.querySelector('.ed-key'); if (!svg) return;
+    var pred = !!box.dataset.pred, col = 'var(--ink)', da = pred ? ' stroke-dasharray="6 4"' : '';   // the signal reads darkest; dashed while predicted
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, sim, W, H, t0 = null;
+    function size() { W = Math.max(280, Math.round(box.clientWidth)); H = W < 420 ? 230 : 270; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.style.height = H + 'px'; }
+    function X(i, n) { return M.l + (W - M.l - M.r) * i / (n - 1); }
+    function Y(v) {
+      var h = H - M.t - M.b, f = sim.log ? (Math.log(Math.max(v, sim.lo)) - Math.log(sim.lo)) / (Math.log(sim.hi) - Math.log(sim.lo)) : (v - sim.lo) / (sim.hi - sim.lo);
+      return Math.max(M.t, Math.min(M.t + h, M.t + h * (1 - f)));
     }
+    function poly(tr, upto, attrs) {   // a polyline up to sample upto, broken where the series has no value yet
+      var out = '', run = [], n = tr.length, i;
+      for (i = 0; i <= upto; i++) { var v = tr[i]; if (v === null || v === undefined) { if (run.length > 1) out += '<polyline points="' + run.join(' ') + '" fill="none" ' + attrs + '/>'; run = []; } else run.push(X(i, n).toFixed(1) + ',' + Y(v).toFixed(1)); }
+      if (run.length > 1) out += '<polyline points="' + run.join(' ') + '" fill="none" ' + attrs + '/>';
+      return out;
+    }
+    function txt(x, y, t, anchor, fill) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'start') + '" font-size="12" fill="' + (fill || 'var(--muted)') + '" style="font-family: var(--code)">' + esc(t) + '</text>'; }
+    function axes() {
+      // y ticks: the range's ends, and a threshold or set point named on the axis in place of the middle tick
+      var b = H - M.b, s = '', ticks = sim.log ? [sim.lo * 1.25, sim.hi / 1.4] : [sim.lo, sim.hi].concat(sim.guide === undefined ? [(sim.lo + sim.hi) / 2] : []);
+      ticks.forEach(function (v) { var y = Y(v).toFixed(1); s += '<line x1="' + M.l + '" y1="' + y + '" x2="' + (W - M.r) + '" y2="' + y + '" stroke="var(--rule)" stroke-width="0.8"/>' + txt(M.l - 6, +y + 4, sim.log ? (v < 1 ? 'low' : 'high') : (+v.toFixed(1)).toString(), 'end'); });
+      if (sim.guideLab) s += txt(M.l - 6, +Y(sim.guide).toFixed(1) + 4, sim.guideLab, 'end');
+      [0, 0.5, 1].forEach(function (f) { var x = (M.l + (W - M.l - M.r) * f).toFixed(1); s += '<line x1="' + x + '" y1="' + M.t + '" x2="' + x + '" y2="' + b + '" stroke="var(--rule)" stroke-width="0.8"/>' + txt(x, b + 16, String(Math.round(sim.T * f)), f === 0 ? 'start' : f === 1 ? 'end' : 'middle'); });
+      s += '<line x1="' + M.l + '" y1="' + b + '" x2="' + (W - M.r) + '" y2="' + b + '" stroke="var(--muted)" stroke-width="1.2"/><line x1="' + M.l + '" y1="' + b + '" x2="' + M.l + '" y2="' + M.t + '" stroke="var(--muted)" stroke-width="1.2"/>';
+      return s + txt(M.l, M.t - 10, sim.y + ', arbitrary units', 'start', 'var(--ink)') + txt(W - M.r, H - 4, 'time, arbitrary units', 'end');
+    }
+    function render(head) {
+      var b = H - M.b, s = axes(), dot = '';
+      if (sim.band) sim.band.forEach(function (on, i) { if (on && (i === 0 || !sim.band[i - 1])) { var z = i; while (z < sim.band.length && sim.band[z]) z++;
+        s += '<rect x="' + X(i, sim.band.length).toFixed(1) + '" y="' + (b - 7) + '" width="' + (X(z - 1, sim.band.length) - X(i, sim.band.length)).toFixed(1) + '" height="7" fill="var(--muted)" opacity="0.45"/>'; } });
+      if (sim.mark !== undefined) { var mx = (M.l + (W - M.l - M.r) * sim.mark).toFixed(1); s += '<line x1="' + mx + '" y1="' + M.t + '" x2="' + mx + '" y2="' + b + '" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 3"/>'; }
+      if (sim.guide !== undefined) { var gy = Y(sim.guide).toFixed(1); s += '<line x1="' + M.l + '" y1="' + gy + '" x2="' + (W - M.r) + '" y2="' + gy + '" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 3"/>'; }
+      (sim.faint || []).forEach(function (tr) { s += poly(tr, still ? tr.length - 1 : Math.round(head * (tr.length - 1)), 'stroke="var(--muted)" stroke-width="1.4"'); });
+      (sim.totals || []).forEach(function (tr, q) { s += poly(tr, still ? tr.length - 1 : Math.round(head * (tr.length - 1)), 'stroke="var(--tot' + (q + 1) + ')" stroke-width="2"'); });
+      sim.lines.forEach(function (tr, li) {
+        var up = still ? tr.length - 1 : Math.max(1, Math.round(head * (tr.length - 1)));
+        s += poly(tr, tr.length - 1, 'stroke="' + col + '" stroke-width="2" opacity="0.18" stroke-linecap="round"' + da);
+        s += poly(tr, up, 'stroke="' + col + '" stroke-width="2" stroke-linecap="round"' + da);
+        if (!still && tr[up] !== null) dot += '<circle cx="' + X(up, tr.length).toFixed(1) + '" cy="' + Y(tr[up]).toFixed(1) + '" r="3.4" fill="' + col + '"/>';
+      });
+      svg.innerHTML = s + dot;
+    }
+    // the key, outside the plot: one swatch per mark, in the plot's own strokes
+    var SWATCH = {line: function () { return '<line x1="1" y1="7" x2="23" y2="7" stroke="' + col + '" stroke-width="2"' + da + '/>'; },
+      faint: function () { return '<line x1="1" y1="7" x2="23" y2="7" stroke="var(--muted)" stroke-width="1.4"/>'; },
+      guide: function () { return '<line x1="1" y1="7" x2="23" y2="7" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 3"/>'; },
+      band: function () { return '<rect x="1" y="4" width="22" height="7" fill="var(--muted)" opacity="0.45"/>'; },
+      mark: function () { return '<line x1="12" y1="0" x2="12" y2="14" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="3 3"/>'; }};
+    [1, 2, 3].forEach(function (q) { SWATCH['tot' + q] = function () { return '<line x1="1" y1="7" x2="23" y2="7" stroke="var(--tot' + q + ')" stroke-width="2"/>'; }; });
+    function load(first) {
+      sim = ElSims.run(box.dataset.kind, +box.dataset.n, +box.dataset.k, +box.dataset.j, first);
+      [].forEach.call(box.querySelectorAll('.ec-knob button'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.v === '1') === first)); });
+      read.textContent = sim.say; t0 = null;
+      keyEl.innerHTML = (sim.key || []).map(function (kk) { return '<span><svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true">' + SWATCH[kk[0]]() + '</svg>' + esc(kk[1]) + '</span>'; }).join('');
+    }
+    box.onclick = function (ev) { var b = ev.target.closest('.ec-knob button'); if (!b) return; load(b.dataset.v === '1'); if (still) render(1); };
+    card._redraw = function () { size(); render(still ? 1 : 0); };
+    size(); load(true);
     if (still) { render(1); return; }
-    var dur = sim.loop ? 2600 : 3400, t0 = null;
+    var DUR = 4200;
     function frame(t) {
-      if (!card.classList.contains('pinned') || !document.body.contains(box)) { card._raf = null; return; }
+      if (!document.body.contains(box) || (card.tagName === 'DIALOG' && !card.open)) { card._raf = null; return; }
       if (t0 === null) t0 = t;
-      render(((t - t0) % dur) / dur);
+      render(Math.min(1, (t - t0) / DUR));
+      if (t - t0 > DUR * 1.5) t0 = t;   // hold the finished run a beat, then sweep again
       card._raf = requestAnimationFrame(frame);
     }
     card._raf = requestAnimationFrame(frame);
   }
   function stop(card) { if (card && card._raf) { cancelAnimationFrame(card._raf); card._raf = null; } }
-  return {html: html, place: place, trace: trace, tracePath: tracePath, TRACE: TRACE, play: play, stop: stop};
+  return {html: html, detail: detail, openDetail: openDetail, place: place, trace: trace, tracePath: tracePath, TRACE: TRACE, play: play, stop: stop};
 })();
 </script>"""
+    )
+
+
+# The table's test: one input for every tile (ElSims.respond in elcard_sims.js, which holds these labels too).
+TESTS = [('none', 'no input'), ('short', 'short strong pulse'), ('long', 'long weak pulse'), ('step', 'step'), ('loop', 'weak vs strong loop')]
+
+
+def test_control() -> str:
+    """The control above the table: five tests, and the one input they share drawn beside them on the tiles' time axis
+    (the script draws the input; the key names the marks every tile then draws)."""
+    sims = pathlib.Path(__file__).with_name('elcard_sims.js').read_text(encoding='utf-8')
+    assert all(f"['{k}', '{lab}']" in sims for k, lab in TESTS), 'test labels must match ElSims.TESTS'
+    btns = ''.join(f'<button type="button" data-t="{k}" aria-pressed="false">{lab}</button>' for k, lab in TESTS)
+    def sw(body: str) -> str:
+        return f'<svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true">{body}</svg>'
+
+    band = sw('<rect x="1" y="9" width="22" height="4" rx="1" fill="var(--muted)" opacity="0.45"/>')
+    line, dash = '<line x1="1" y1="7" x2="23" y2="7" stroke="{c}" stroke-width="1.6"{d}/>', ' stroke-dasharray="3 2.5"'
+    key = (
+        f'<span>{band}input</span>'
+        f'<span>{sw(line.format(c="var(--ink)", d=""))}answer</span>'
+        f'<span>{sw(line.format(c="var(--ink)", d=dash))}predicted</span>'
+        f'<span class="pt-test-weak">{sw(line.format(c="var(--muted)", d=""))}weak loop</span>'
+    )
+    return (
+        '<div class="pt-test">'
+        f'<div class="pt-test-c" role="group" aria-label="test every element with one input"><p class="pt-test-k">test with one input</p><div class="pt-test-b">{btns}</div></div>'
+        '<div class="pt-test-in"><svg class="pt-test-svg" width="248" height="82" viewBox="0 0 248 82" role="img" aria-label="the input every tile receives"></svg>'
+        f'<p class="pt-test-key">{key}</p></div>'
+        '<p class="pt-test-say" aria-live="polite"></p></div>'
     )
 
 
@@ -998,7 +1057,6 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
 
     def tile(e):
         bottom = counted(e) if e['status'] == 'found' else '?'
-        pred = e['predicted'] and e['status'] != 'found'
         # a filled corner marker on the three elements the article walks through
         walk = e.get('walk')
         mark = '<span class="pt-walk" aria-hidden="true">▸</span>' if walk else ''
@@ -1007,7 +1065,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
             f'<button type="button" class="pt-el pt-{e["status"]}{" pt-worked" if walk else ""}" data-i="{elements.index(e)}" '
             f'aria-label="element {e["num"]}, {e["name"]}, {e["statusText"]}{walked}">'
             f'{mark}<span class="pt-n">{e["num"]}</span><span class="pt-sig">{e["sigShort"]}</span><span class="pt-sym">{e["symHtml"]}</span>'
-            f'<span class="pt-tr" aria-hidden="true">{trace_svg(e["traces"][-1] if pred else e["traces"][0], pred)}</span>'
+            f'<span class="pt-tr" aria-hidden="true">{trace_svg(e["word"], e["predicted"])}</span>'
             f'<span class="pt-c">{bottom}</span></button>'
         )
 
@@ -1056,9 +1114,85 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
         + data
         + """, box = document.getElementById('ptable'), card = document.getElementById('pt-card'), pinned = -1;
   function unpress() { [].forEach.call(box.querySelectorAll('.pt-el[data-i]'), function (x) { x.setAttribute('aria-pressed', 'false'); }); }
+  // ---- the test: one input for every tile. Each tile swaps its glyph for its own circuit's answer, drawn on the shared
+  // time axis of the input beside the control; a cursor sweeps all of them together (still under reduced motion).
+  var test = null, runs = {}, raf = null, t0 = null, seen = true, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var tiles = [].slice.call(box.querySelectorAll('.pt-el[data-i]')), ctl = box.querySelector('.pt-test'), insvg = ctl.querySelector('.pt-test-svg');
+  var LAB = {}; [].forEach.call(ctl.querySelectorAll('button'), function (b) { LAB[b.dataset.t] = b.textContent; });
+  tiles.forEach(function (b) { b.dataset.label = b.getAttribute('aria-label'); });
+  var TW = 56, TH = 34, IN = {l: 22, r: 8, t: 22, b: 24, w: 248, h: 82};
+  function results(t) { return runs[t] || (runs[t] = E.map(function (e) { return ElSims.respond(e.kind, e.n, e.k, e.j, t); })); }
+  function pts(line, lo, hi, X, Y) { var n = line.length; return line.map(function (v, i) { return X(i / (n - 1)).toFixed(1) + ',' + Y((v - lo) / (hi - lo)).toFixed(1); }).join(' '); }
+  function strip(r, x0, x1, y, h) {   // when the input is on, as a band on the time axis
+    var a = -1, out = '', i, n = r.u.length; function X(f) { return x0 + (x1 - x0) * f; }
+    for (i = 0; i <= n; i++) { var on = i < n && r.u[i] > 0; if (on && a < 0) a = i; if (!on && a >= 0) { out += '<rect x="' + X(a / (n - 1)).toFixed(1) + '" y="' + y + '" width="' + Math.max(1, X((i - 1) / (n - 1)) - X(a / (n - 1))).toFixed(1) + '" height="' + h + '" fill="var(--muted)" opacity="0.45"/>'; a = -1; } }
+    return out;
+  }
+  function tileSvg(e, r, i) {
+    var X = function (f) { return 1 + (TW - 2) * f; }, Y = function (f) { return 29 - 27 * f; }, da = e.predicted ? ' stroke-dasharray="3 2.5"' : '', s = strip(r, 1, TW - 1, 31, 3), lines = '';
+    r.guides.forEach(function (g) { var y = Y((g - r.lo) / (r.hi - r.lo)).toFixed(1); s += '<line x1="1" y1="' + y + '" x2="' + (TW - 1) + '" y2="' + y + '" stroke="var(--muted)" stroke-width="0.8" opacity="0.5" vector-effect="non-scaling-stroke"/>'; });   // a ladder's rungs
+    r.lines.forEach(function (l, q) {
+      var p = pts(l, r.lo, r.hi, X, Y), st = 'fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" stroke="' + (q ? 'var(--muted)' : 'var(--ink)') + '" stroke-width="' + (q ? 1.3 : 1.5) + '"' + da;
+      s += '<polyline points="' + p + '" ' + st + ' opacity="0.2"/>'; lines = '<polyline points="' + p + '" ' + st + '/>' + lines;   // the strong loop drawn last, on top
+    });
+    return '<svg viewBox="0 0 ' + TW + ' ' + TH + '" preserveAspectRatio="none" aria-hidden="true"><clipPath id="ptc' + i + '"><rect class="pt-clip" x="0" y="0" width="' + (still ? TW : 0) + '" height="' + TH + '"/></clipPath>' +
+      s + '<g clip-path="url(#ptc' + i + ')">' + lines + '</g></svg>';
+  }
+  function txt(x, y, t, a) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (a || 'start') + '" font-size="12" fill="var(--muted)" style="font-family: var(--code)">' + t + '</text>'; }
+  function inputSvg(r) {   // the input, once: the same 0 to 60 the tiles draw, its height on the y axis
+    var x0 = IN.l, x1 = IN.w - IN.r, y0 = IN.t, y1 = IN.h - IN.b, X = function (f) { return x0 + (x1 - x0) * f; }, Y = function (v) { return y1 - (y1 - y0) * v; }, s = '';
+    [0, 1].forEach(function (v) { s += '<line x1="' + x0 + '" y1="' + Y(v) + '" x2="' + x1 + '" y2="' + Y(v) + '" stroke="var(--rule)" stroke-width="0.8"/>' + txt(x0 - 6, Y(v) + 4, v, 'end'); });
+    [[0, 'start'], [10 / 60, 'middle'], [1, 'end']].forEach(function (c) { s += txt(X(c[0]), IN.h - 8, Math.round(60 * c[0]), c[1]); });
+    s += txt(X(0.5), IN.h - 8, 'time', 'middle');
+    if (r) {
+      var n = r.u.length, d = 'M' + X(0) + ' ' + Y(0);
+      r.u.forEach(function (v, i) { d += 'L' + X(i / (n - 1)).toFixed(1) + ' ' + Y(v).toFixed(1); });
+      s += '<path d="' + d + 'L' + X(1) + ' ' + Y(0) + 'Z" fill="var(--muted)" opacity="0.45"/>';
+      s += '<line class="pt-cur" x1="' + X(still ? 1 : 0) + '" y1="' + y0 + '" x2="' + X(still ? 1 : 0) + '" y2="' + y1 + '" stroke="var(--ink)" stroke-width="1.2"/>';
+    }
+    s += '<line x1="' + x0 + '" y1="' + y1 + '" x2="' + x1 + '" y2="' + y1 + '" stroke="var(--muted)" stroke-width="1.2"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + y1 + '" stroke="var(--muted)" stroke-width="1.2"/>';
+    insvg.innerHTML = s + txt(x0, 12, 'input, arbitrary units');
+  }
+  function sweep(f) {
+    tiles.forEach(function (b) { var c = b.querySelector('.pt-clip'); if (c) c.setAttribute('width', (1 + (TW - 2) * f).toFixed(1)); });
+    var cur = insvg.querySelector('.pt-cur'), x = (IN.l + (IN.w - IN.r - IN.l) * f).toFixed(1); if (cur) { cur.setAttribute('x1', x); cur.setAttribute('x2', x); }
+  }
+  var DUR = 5200;
+  function frame(t) {
+    if (!test || !seen) { raf = null; return; }
+    if (t0 === null) t0 = t;
+    sweep(Math.min(1, (t - t0) / DUR));
+    if (t - t0 > DUR + 1600) t0 = t;   // hold the finished answers a beat, then sweep again
+    raf = requestAnimationFrame(frame);
+  }
+  function go() { if (!still && test && seen && !raf) { t0 = null; raf = requestAnimationFrame(frame); } }
+  function setTest(t) {
+    test = t; box.classList.toggle('testing', !!t);
+    [].forEach.call(ctl.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+    ctl.classList.toggle('loop', t === 'loop');
+    var rs = t ? results(t) : null;
+    tiles.forEach(function (b) {
+      var old = b.querySelector('.pt-run'); if (old) old.remove();
+      if (!t) { b.setAttribute('aria-label', b.dataset.label); return; }
+      var i = +b.dataset.i, sp = document.createElement('span'); sp.className = 'pt-run'; sp.setAttribute('aria-hidden', 'true');
+      sp.innerHTML = tileSvg(E[i], rs[i], i); b.appendChild(sp);
+      b.setAttribute('aria-label', b.dataset.label + '; ' + LAB[t] + ': ' + rs[i].say);
+    });
+    inputSvg(rs ? rs[0] : null);
+    ctl.querySelector('.pt-test-say').textContent = t ? 'Every square now shows its own circuit\u2019s answer to: ' + LAB[t] + '.' : '';
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    go();
+    if (pinned >= 0) show(tiles[pinned]);
+  }
+  ctl.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-t]'); if (!b) return; ev.stopPropagation(); setTest(test === b.dataset.t ? null : b.dataset.t); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; go(); }).observe(box);
+  document.addEventListener('visibilitychange', function () { seen = !document.hidden; go(); });
+  inputSvg(null);
   function show(b) {
     if (!b) { card.classList.remove('on'); ElCard.stop(card); return; }
-    card.innerHTML = ElCard.html(E[+b.dataset.i]);
+    var i0 = +b.dataset.i, h0 = ElCard.html(E[i0]);
+    if (test) { var cut = h0.indexOf('<p class="ec-fh">'); h0 = h0.slice(0, cut) + '<p class="ec-test"><span class="ec-rk">' + LAB[test] + '</span>' + results(test)[i0].say + '</p>' + h0.slice(cut); }
+    card.innerHTML = h0;
     card.classList.add('on');
     card.classList.toggle('pinned', pinned >= 0);   // a hover card peeks; a pinned card reads in full
     if (pinned >= 0) ElCard.play(card); else ElCard.stop(card);   // the live strip runs only in a pinned card
@@ -1099,7 +1233,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
         f'<span><b>{found_rest[0]}/{found_rest[1]}</b> found with one or more (rows below)</span></p>'
     )
     return (
-        f'<div class="interactive ptable" id="ptable"><div class="pt-blocks">{html_}</div>{zero}{gaps}{key}'
+        f'<div class="interactive ptable" id="ptable">{test_control()}<div class="pt-blocks">{html_}</div>{zero}{gaps}{key}'
         f'<div class="pt-card ecard" id="pt-card" role="status" aria-live="polite"></div></div>' + js
     )
 

@@ -379,7 +379,7 @@ figure.fig svg rect[fill="var(--accent-soft)"] { fill: var(--accent-tint); }
 .bio-key > div { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); }
 .bio-key .bk-g { display: inline-flex; align-items: center; justify-content: center; }
 .bio-key .bk-int { font: italic 400 var(--t5)/1 var(--serif); color: var(--ink); }
-.sp { color: var(--accent-text); } .sn { color: var(--accent2-text); }
+.sp { color: var(--ink); } .sn { color: var(--accent2-text); }   /* switches on: black; the brake is the one coloured sign (Kat, 2026-12-02) */
 .bio svg { display: block; width: 100%; height: auto; }
 .solo { max-width: 348.5px; margin: 0; }   /* one pair slot wide, so its 330 viewBox renders at the pair's scale */
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -459,7 +459,7 @@ ol.ex-list li { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
 .ex-name { display: block; font-size: var(--t2); color: var(--ink); }
 .ex-meta { display: block; margin-top: var(--s1); font: 400 var(--t1)/1.4 var(--sans); color: var(--muted); }
 .ex-meta span + span { margin-left: var(--s4); }
-.ex-meta .sp { color: var(--accent-text); } .ex-meta .sn { color: var(--accent2-text); }
+.ex-meta .sp { color: var(--ink); } .ex-meta .sn { color: var(--accent2-text); }
 .ex-back { margin-left: var(--s3); }
 .ex-count { scroll-margin-top: var(--s5); }
 .ecard .ec-open { display: inline-flex; align-items: center; min-height: 44px; margin: -14px 0; color: inherit; text-decoration: underline; }
@@ -492,35 +492,77 @@ figure.hero { margin: 0 0 var(--s5); }
 .ecard.on { opacity: 1; visibility: visible; transform: none; }
 .ecard.on.pinned { pointer-events: auto; }   /* a hover card is click-through; a pinned card is a reading surface */
 /* two tiers: a hover card peeks (name, circuit, what it does); a pinned card reads in full (traces, models, examples) */
-.ecard:not(.pinned) .ec-tr, .ecard:not(.pinned) .ec-more, .ecard:not(.pinned) .ec-sim, .ecard:not(.pinned) .ec-door { display: none; }
+.ecard:not(.pinned) .ec-tr, .ecard:not(.pinned) .ec-door { display: none; }
 .ecard p { margin: 0; }
 .ecard svg, figure.fig .ecard svg, figure.fig .pt-el svg, figure.fig .pt-legend svg { display: inline-block; width: auto; height: auto; max-width: none; }
 .pt-legend svg { vertical-align: -2px; margin-right: var(--s1); }
-.ecard .ec-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
-.ecard .ec-k { font: 500 var(--t1)/1.5 var(--sans); letter-spacing: 0.04em; color: var(--muted); }
-.ecard .ec-s { font: 500 var(--t1)/1.5 var(--sans); color: var(--accent-text); }
-.ecard .ec-blank, .ecard .ec-candidate { color: var(--muted); }
-.ecard .ec-t { font: 400 var(--t4)/1.3 var(--serif); color: var(--ink); margin: var(--s1) 0 var(--s2); }
-.ecard .ec-sym { font: 600 var(--t4)/1 var(--sans); margin-right: var(--s3); }
-.ecard .ec-glyph { margin: 0 0 var(--s2); line-height: 0; }
-.ecard .ec-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: var(--s1) 0 0; }
-.ecard .ec-d { font: 400 var(--t2)/1.5 var(--serif); color: var(--ink); margin: 0 0 var(--s3); }
-.ecard .ec-tr { list-style: none; margin: 0; padding: 0; }
-.ecard .ec-tr li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--s3); font: 400 var(--t2)/1.5 var(--sans); color: var(--ink); margin: 0; }
-.ecard .ec-tr li i { font-style: normal; font-size: var(--t1); color: var(--muted); }
-.ecard .ec-tr b { font-variant-numeric: tabular-nums; }
-.ecard .ec-h { font: 500 var(--t1)/1.4 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: var(--s3) 0 var(--s1); padding-top: var(--s3); border-top: 1px solid var(--rule); }
+.ecard .ec-top, .el-detail .ec-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.ecard .ec-k, .el-detail .ec-k { font: 500 var(--t1)/1.5 var(--sans); letter-spacing: 0.04em; color: var(--muted); }
+.ecard .ec-s, .el-detail .ec-s { font: 500 var(--t1)/1.5 var(--sans); color: var(--accent-text); }
+.ecard .ec-blank, .ecard .ec-candidate, .el-detail .ec-blank, .el-detail .ec-candidate { color: var(--muted); }
+.ecard .ec-t, .el-detail .ec-t { font: 400 var(--t4)/1.3 var(--serif); color: var(--ink); margin: var(--s1) 0 var(--s2); }
+.ecard .ec-sym, .el-detail .ec-sym { font: 600 var(--t4)/1 var(--sans); margin-right: var(--s3); }
+.ecard .ec-glyph, .el-detail .ec-glyph { margin: 0 0 var(--s2); line-height: 0; }
+.ecard .ec-key, .el-detail .ec-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: var(--s1) 0 0; }
+.ecard .ec-key .st, .el-detail .ec-key .st { color: var(--tot2); }   /* running totals: one blue, a shade per total */
+.ecard .ec-d, .el-detail .ec-d { font: 400 var(--t2)/1.5 var(--serif); color: var(--ink); margin: 0 0 var(--s3); }
+.ecard .ec-tr, .el-detail .ec-tr { list-style: none; margin: 0; padding: 0; }
+.ecard .ec-tr li, .el-detail .ec-tr li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--s3); font: 400 var(--t2)/1.5 var(--sans); color: var(--ink); margin: 0; }
+.ecard .ec-tr li i, .el-detail .ec-tr li i { font-style: normal; font-size: var(--t1); color: var(--muted); }
+.ecard .ec-tr b, .el-detail .ec-tr b { font-variant-numeric: tabular-nums; }
+.ecard .ec-h, .el-detail .ec-h { font: 500 var(--t1)/1.4 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: var(--s3) 0 var(--s1); padding-top: var(--s3); border-top: 1px solid var(--rule); }
 /* frame kickers (shape / behaviour / function) echo the chemistry cards in Figure 6: a mono label, the value in ink, no divider */
-.ecard .ec-fh { font: 400 var(--t1)/1.4 var(--code); letter-spacing: 0.02em; color: var(--muted); margin: var(--s3) 0 2px; }
-.ecard .ec-sw { font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: 2px 0 0; }
-.ecard .ec-x { font: italic 400 var(--t2)/1.5 var(--serif); color: var(--ink); }
-.ecard .ec-l { font: 400 var(--t2)/1.5 var(--sans); color: var(--ink); }
+.ecard .ec-fh, .el-detail .ec-fh { font: 400 var(--t1)/1.4 var(--code); letter-spacing: 0.02em; color: var(--muted); margin: var(--s3) 0 2px; }
+.ecard .ec-sw, .el-detail .ec-sw { font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: 2px 0 0; }
+.ecard .ec-x, .el-detail .ec-x { font: italic 400 var(--t2)/1.5 var(--serif); color: var(--ink); }
+.ecard .ec-l, .el-detail .ec-l { font: 400 var(--t2)/1.5 var(--sans); color: var(--ink); }
 /* the walk-through door on the three worked elements; a plain ink link (lime keeps its one meaning) with a big touch target */
-.ecard .ec-door { margin: 2px 0 var(--s1); }
-.ecard .ec-door a { display: inline-flex; align-items: center; min-height: 40px; margin: -9px 0 -7px; color: var(--ink); text-decoration: underline; font: 500 var(--t2)/1.35 var(--sans); }
+.ecard .ec-door, .el-detail .ec-door { margin: 2px 0 var(--s1); }
+.ecard .ec-door a, .el-detail .ec-door a { display: inline-flex; align-items: center; min-height: 40px; margin: -9px 0 -7px; color: var(--ink); text-decoration: underline; font: 500 var(--t2)/1.35 var(--sans); }
 /* the live signal strip: the headline behaviour, run in the browser from the element's loop signs */
-.ecard .ec-sim { margin: var(--s2) 0 var(--s1); }
-.ecard .ec-sim-svg { display: block; width: 100%; height: 54px; overflow: visible; }
+/* the detail's one knob: two settings of one strength, the pressed one filled; the readout is measured from the run */
+.ecard .ec-knob, .el-detail .ec-knob { display: flex; align-items: center; gap: var(--s2); margin: var(--s1) 0 0; }
+.ecard .ec-knob-k, .el-detail .ec-knob-k { font: 400 var(--t1)/1.4 var(--code); color: var(--muted); margin-right: var(--s1); }
+.ecard .ec-knob button, .el-detail .ec-knob button { font: 500 var(--t1)/1 var(--sans); min-height: 28px; padding: 0 var(--s3); border: 1px solid var(--muted); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.ecard .ec-knob button[aria-pressed="true"], .el-detail .ec-knob button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.ecard .ec-knob button:focus-visible, .el-detail .ec-knob button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.ecard .ec-read, .el-detail .ec-read { font: 400 var(--t1)/1.45 var(--sans); color: var(--ink); margin: var(--s1) 0 0; font-variant-numeric: tabular-nums; }
+/* behaviour as a range, and a blank's three lines: a run-in label, then one short line */
+.ecard .ec-range, .el-detail .ec-range { margin: var(--s2) 0; }
+.ecard .ec-range p, .el-detail .ec-range p { font: 400 var(--t1)/1.45 var(--sans); color: var(--ink); margin: 0 0 var(--s1); }
+.ecard .ec-rk, .el-detail .ec-rk { font: 400 var(--t1)/1.4 var(--code); color: var(--muted); margin-right: 0.45em; }
+.ecard .ec-range i, .el-detail .ec-range i { font-style: normal; color: var(--muted); }
+/* an element's detail: a dialog with room to read it. Left, shape and the range its signs permit; right, the circuit run
+   large (axes labelled, the key below the plot, one knob); below, what it could be and the census evidence. */
+.ecard .ec-go { display: inline-flex; align-items: center; min-height: 40px; margin: 2px 0 -7px; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; font: 500 var(--t2)/1.35 var(--sans); cursor: pointer; }
+.el-detail { width: min(980px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--muted); border-radius: var(--s4); background: var(--paper); color: var(--ink); overflow: auto; }
+.el-detail::backdrop { background: rgba(0, 0, 0, 0.45); }
+.el-detail p { margin: 0; }
+.el-detail .ed-head { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s4); padding: var(--s5) var(--s5) var(--s3); background: var(--paper); border-bottom: 1px solid var(--rule); }
+.el-detail .ed-head .ec-top { grid-column: 1; }
+.el-detail .ed-head .ec-t { grid-column: 1; font-size: var(--t5); margin: var(--s1) 0 0; }
+.el-detail .ed-x { grid-column: 2; grid-row: 1 / span 2; align-self: start; width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--ink); font: 400 24px/1 var(--sans); cursor: pointer; }
+.el-detail .ed-body { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; grid-template-areas: "a sim" "b sim"; grid-template-rows: auto 1fr; gap: var(--s2) var(--s6); padding: var(--s5); }
+.el-detail .ed-a { grid-area: a; } .el-detail .ed-b { grid-area: b; } .el-detail .ed-right { grid-area: sim; }
+.el-detail .ed-a .ec-glyph svg { width: 210px; height: auto; }
+.el-detail .ed-a .ec-d { font-size: var(--t3); }
+.el-detail .ec-range p, .el-detail .ec-l { font-size: var(--t2); }
+.el-detail .ed-sim { min-width: 0; }
+.el-detail .ed-plot { display: block; width: 100%; overflow: visible; }
+.el-detail .ed-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: var(--s2) 0 0; }
+.el-detail .ed-key span { display: inline-flex; align-items: center; gap: var(--s2); }
+.el-detail .ec-knob { margin-top: var(--s3); }
+.el-detail .ec-knob button { min-height: 36px; font-size: var(--t2); padding: 0 var(--s4); }
+.el-detail .ec-read { font: 500 var(--t2)/1.4 var(--code); color: var(--ink); white-space: normal; text-align: right; }
+.el-detail .ed-note { font: 400 var(--t1)/1.5 var(--sans); color: var(--muted); margin: var(--s3) 0 0; }
+.el-detail .ed-more { padding: 0 var(--s5) var(--s5); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 var(--s6); }
+.el-detail .ed-more .ec-h { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .el-detail { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+  .el-detail .ed-head { padding: var(--s4) var(--s4) var(--s3); }
+  .el-detail .ed-body { grid-template-columns: 1fr; grid-template-areas: "a" "sim" "b"; grid-template-rows: auto; gap: var(--s4); padding: var(--s4); }
+  .el-detail .ed-more { padding: 0 var(--s4) var(--s4); }
+}
 
 /* Figure 3: the periodic table of loops */
 .ptable { position: relative; --tile: 64px; --tile-h: 84px; }
@@ -582,6 +624,26 @@ figure.hero { margin: 0 0 var(--s5); }
 /* a filled corner marker on the three elements the article walks through (neutral ink: lime and rose keep their meanings) */
 .pt-walk { position: absolute; right: 3px; bottom: 3px; font: var(--t1)/1 var(--sans); color: var(--ink); pointer-events: none; }
 .pt-walk-key { color: var(--ink); font-weight: 600; margin-right: var(--s2); }
+/* the table's test: one control and the input it sends, above the tiles; with a test on, each tile swaps its glyph and count for its circuit's answer */
+.pt-test { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4) var(--s6); margin: 0 0 var(--s5); }
+.pt-test-c { flex: 1 1 300px; min-width: 0; }
+.pt-test-k { font: 400 var(--t1)/1.4 var(--code); color: var(--muted); margin: 0 0 var(--s2); }
+.pt-test-b { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.pt-test-b button { font: 500 var(--t2)/1 var(--sans); min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--muted); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.pt-test-b button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.pt-test-b button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.pt-test-in { flex: 0 0 auto; }
+figure.fig .pt-test svg { display: inline-block; width: auto; height: auto; max-width: none; }
+figure.fig .pt-test .pt-test-svg { display: block; }
+.pt-test-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); max-width: 248px; font: 400 var(--t1)/1.4 var(--sans); color: var(--muted); margin: var(--s1) 0 0; }
+.pt-test-key svg { vertical-align: -2px; margin-right: var(--s1); }
+.pt-test:not(.loop) .pt-test-weak { visibility: hidden; }
+.pt-test-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pt-run { position: absolute; left: 3px; right: 3px; top: 44px; bottom: 6px; line-height: 0; pointer-events: none; }
+figure.fig .pt-el .pt-run svg { display: block; width: 100%; height: 100%; }
+.ptable.testing .pt-tr, .ptable.testing .pt-c, .ptable.testing .pt-walk { visibility: hidden; }
+.ecard .ec-test { font: 400 var(--t2)/1.4 var(--sans); color: var(--ink); margin: var(--s2) 0 0; padding: var(--s2) var(--s3); background: var(--tint); border-radius: var(--s2); }
+@media print { .pt-test { display: none; } .ptable.testing .pt-tr, .ptable.testing .pt-c { visibility: visible; } .pt-run { display: none; } }
 
 /* Supplement A: element tiles beside carbon */
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s4); }
@@ -1616,6 +1678,8 @@ def build_hero_elements(*, struct, ex_rows, near_el, pair_el, small, **_):
     """Every element's card: signs, symbol, the census models inside it, and its status."""
     short = {str(int(mid[-6:])): html_lib.unescape(nm) for mid, nm in reversed(NAMES)}
     hero_els = []
+    loops_of = {TF.NUMBER[e]: e[0] for e in TF.ELEMENTS}
+    three = sum(loops_of.get(x['element']) == 3 for x in ex_rows)  # curated models with three loops (a blank card cites it)
     for e in TF.ELEMENTS:
         num, (n_, k_, j_) = TF.NUMBER[e], e
         row = [x for x in TF.ELEMENTS if x[0] == n_]
@@ -1692,6 +1756,8 @@ def build_hero_elements(*, struct, ex_rows, near_el, pair_el, small, **_):
                 essay=essay_ex[:3],
                 candidates=cands[:3],
                 **({'walk': {'name': WALK[e][0], 'href': WALK[e][1]}} if e in WALK else {}),
+                # a blank's or candidate's three lines: could explain (speculative), why not found, where to look next
+                **(EL.card_blank(n_, k_, j_, three, len(ex_rows)) if status in ('blank', 'candidate') else {}),
             )
         )
     assert sum(h['count'] for h in hero_els if h['n']) == small, 'element counts must match the placed models'
@@ -1871,7 +1937,7 @@ def section_head(*, usable, code_link, data_link, hero_html, pred, **_):
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-<marker id="fx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent-text)"/></marker>
+<marker id="fx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
 <marker id="fx-arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
 <marker id="fx-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
 <marker id="fx-bar" viewBox="0 0 3 10" refX="2" refY="5" markerWidth="3" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1.5 0V10" stroke="var(--accent2-text)" stroke-width="2.2"/></marker>

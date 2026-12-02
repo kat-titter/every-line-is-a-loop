@@ -137,6 +137,7 @@ CSS_WANT = [
     '.pt-',
     '.ptable',
     '.ecard',
+    '.el-detail',
     '.rc-',
     '.refcard',
     '.tile',
@@ -785,11 +786,10 @@ def main() -> dict:
         return refig(recite(html))
 
     # ---- blocks from the census build
-    elcard = block(post, '<script>\nwindow.ElCard', '</script>')
+    # the card script and, just before it, the strips' circuits (ElSims) it calls
+    sims_at = post.rfind('<script>', 0, post.index('var ElSims'))
+    elcard = post[sims_at : post.index('</script>', post.index('window.ElCard')) + len('</script>')]
     table_sec = post[post.index('<section id="table">') : post.index('<section id="data">')]
-    ptable = block(
-        table_sec, '<figure class="fig">', '</figure>', table_sec.index('Figure 5. The periodic table') - 60000
-    )
     ptable = table_sec[
         table_sec.rfind('<figure class="fig">', 0, table_sec.index('Figure 5. The periodic table')) : table_sec.index(
             '</figure>', table_sec.index('Figure 5. The periodic table')

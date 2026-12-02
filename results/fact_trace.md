@@ -204,8 +204,8 @@ Counted by `analysis/read_budgets.py` (fold_census.count_words at fold_census.WP
 | read | words | minutes | target | against target | masthead agrees |
 |---|---|---|---|---|---|
 | main read, folds closed | 5,382 | 23 | 15 | 8 min over | yes, 23 min |
-| chapters, folds open | 9,681 | 42 | 30 | 12 min over |  |
-| all, supplement open | 16,602 | 72 | 60 | 12 min over |  |
+| chapters, folds open | 9,997 | 43 | 30 | 13 min over |  |
+| all, supplement open | 16,918 | 74 | 60 | 14 min over |  |
 
 ## Numbers traced to code, not recomputed here
 
@@ -229,7 +229,7 @@ Counted by `analysis/read_budgets.py` (fold_census.count_words at fold_census.WP
 
 ## Every sentence with a number, outside the references
 
-Classes: 261 fact, 109 cited, 90 read by hand, 75 generated, 19 label.
+Classes: 261 fact, 110 cited, 90 read by hand, 75 generated, 19 label.
 
 fact: one of the facts above. read by hand: the note says where the number comes from. generated: written by the named gen: block from results (build_post.py, fold_census.py, circuit_figures.py), each with its own asserts. label: a heading, control or readout. cited: the paragraph carries a reference marker; checked against its source when it was cited (HANDOFF.md section 5), not reopened here. unclassified: none of these; each is a gap to close.
 
@@ -429,6 +429,7 @@ fact: one of the facts above. read by hand: the note says where the number comes
 | hidden/fold | cited | The census read release 31, from 2017; running totals entered the field's vocabulary in 2000 [5] and were built as parts by 2019 [47]. |
 | hidden/main | fact | Row three is the open question, since 7 of its 16 stay blank even read loosely. |
 | hidden/main | fact | Even the first new batch, 435 models curated since 2017, filled none of them [145, 146]. |
+| hidden/fold | cited | Beside its 1,096 curated models, BioModels keeps 1,717 that nobody has curated [145, 158]; the Physiome Model Repository [159] and JWS Online [160] hold more, written in other formats. |
 | atlas/table | fact | 78 (96) |
 | atlas/table | fact | 9 |
 | atlas/table | fact | 6 (10) |

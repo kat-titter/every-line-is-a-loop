@@ -1252,7 +1252,7 @@ def defs_html() -> str:
     """Hidden svg defs shared by the figures: arrowheads and bars."""
     return (
         '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>'
-        '<marker id="fx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent-text)"/></marker>'
+        '<marker id="fx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>'
         '<marker id="fx-arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>'
         '<marker id="fx-arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>'
         '<marker id="fx-bar" viewBox="0 0 3 10" refX="2" refY="5" markerWidth="3" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M1.5 0V10" stroke="var(--accent2-text)" stroke-width="2.2"/></marker>'
@@ -1308,26 +1308,102 @@ def band_svg(half_twists: int, w: float = 230, h: float = 176) -> str:
     return out
 
 
+def band_frames(half_twists: int, w: float = 230, M: int = 160) -> list[list[float]]:
+    """The nudge's path round a band over two laps, with band_svg's geometry: each sample is the projected centre
+    point, the tip of an arrow laid across the strip (so it turns with the twist) and 1 if that point faces the viewer.
+    After one lap the arrow on a Moebius strip points to the other edge; after two it is back (an ant comes home upside
+    down, then upright)."""
+    R, hw, tilt = 64.0, 19.0, math.radians(57)
+    cx, cy = w / 2, 84
+
+    def P(u, v):
+        th = half_twists * u / 2
+        r = R + v * math.sin(th)
+        x, y, z = r * math.cos(u), r * math.sin(u), v * math.cos(th)
+        return x, y * math.cos(tilt) - z * math.sin(tilt), y * math.sin(tilt) + z * math.cos(tilt)
+
+    out = []
+    for i in range(M + 1):
+        u = 4 * math.pi * i / M
+        c, t = P(u, 0.0), P(u, hw * 0.92)
+        out.append([round(cx + c[0], 1), round(cy - c[1], 1), round(cx + t[0], 1), round(cy - t[1], 1), int(c[2] >= 0)])
+    return out
+
+
 def fig_bands() -> str:
-    """The three paper rings as one figure."""
-    w, h = 230, 176
+    """The three paper rings as one figure. An arrow (the nudge) travels round each band and turns with the twist;
+    the trace below records which way it comes home after each lap. With an even number of half-twists it always
+    comes home upright, so the loop remembers; with one, it comes home flipped and needs a second lap, so the loop
+    ticks once every two laps. The static first frame shows both laps' trace, so the figure reads without JavaScript;
+    the script replays the walk while the figure is on screen (not under prefers-reduced-motion)."""
+    w, h = 230, 244
+    X0, X1, yh, yl = 60.0, w - 26.0, 192.0, 214.0  # the trace's own axis: upright (the start) high, flipped low
     cells = [
         (0, '0 switch-offs', '+ two sides', 'var(--accent-text)'),
         (1, '1 switch-off', MINUS + ' one side', 'var(--accent2-text)'),
         (2, '2 switch-offs', '+ two sides', 'var(--accent-text)'),
     ]
     aria = {
-        0: 'A plain ring: lime outside, gray inside, two sides, like a self-feeding loop',
-        1: 'A Moebius strip: one colour all round, one side, like a brake',
-        2: 'A ring with two half-twists: two sides again, as two switch-offs make a self-feeding loop',
+        0: 'A plain ring: an arrow walked round it comes home pointing the same way every lap, so the loop remembers',
+        1: 'A Moebius strip: an arrow walked round it comes home flipped after one lap and upright after two, so the loop ticks once every two laps',
+        2: 'A ring with two half-twists: the arrow comes home upright every lap, as two switch-offs make a self-feeding loop',
     }
-    panes = []
+    frames, panes = [], []
     for k, top, bottom, col in cells:
+        fr = band_frames(k, w)
+        frames.append(fr)
+        s1, s2 = round(math.cos(k * math.pi)), 1  # which way the arrow points on coming home after lap 1 and lap 2
+        Xm, y = (X0 + X1) / 2, lambda s: yh if s > 0 else yl
+        trace = f'{X0},{yh} {Xm},{yh} {Xm},{y(s1)} {X1},{y(s1)} {X1},{y(s2)}'
+        hx, hy = fr[0][0], fr[0][1]
         inner = mono(w / 2, 18, top, anchor='middle', fill='var(--ink)') + band_svg(k, w, h)
-        inner += mono(w / 2, h - 12, bottom, anchor='middle', fill=col, size=12)
-        panes.append(f'<div>{pane(inner, w, h, aria[k])}</div>')
+        inner += f'<circle cx="{hx}" cy="{hy}" r="4.5" fill="none" stroke="var(--muted)" stroke-width="1.2"/>'  # home
+        inner += (
+            f'<g class="mb-m"><line class="mb-arr" x1="{hx}" y1="{hy}" x2="{fr[0][2]}" y2="{fr[0][3]}" stroke="var(--ink)" '
+            f'stroke-width="1.6" marker-end="url(#fx-arrow-ink)"/><circle class="mb-dot" cx="{hx}" cy="{hy}" r="3.2" fill="var(--ink)"/></g>'
+        )
+        inner += mono(w / 2, 158, bottom, anchor='middle', fill=col, size=12)
+        inner += mono(X1, 179, 'remembers' if k % 2 == 0 else 'ticks every two laps', anchor='end', fill='var(--muted)', size=12)
+        inner += mono(X0 - 6, yh + 4, 'upright', anchor='end', fill='var(--muted)', size=12)
+        inner += mono(X0 - 6, yl + 4, 'flipped', anchor='end', fill='var(--muted)', size=12)
+        inner += (
+            f'<clipPath id="mbc{k}"><rect class="mb-clip" x="{X0 - 4}" y="184" width="{X1 - X0 + 12}" height="40" '
+            f'data-x0="{X0}" data-x1="{X1}"/></clipPath>'
+            f'<polyline clip-path="url(#mbc{k})" points="{trace}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>'
+        )
+        for lap, (xx, s) in enumerate(((Xm, s1), (X1, s2)), start=1):
+            c = 'var(--accent-text)' if s > 0 else 'var(--accent2-text)'  # lime: home upright; rose: home flipped
+            inner += f'<g class="mb-home" data-at="{lap / 2}"><circle cx="{xx}" cy="{y(s)}" r="4.5" fill="{c}"/></g>'
+            inner += mono(xx, 236, f'lap {lap}', anchor='middle', fill='var(--muted)', size=12)
+        panes.append(f'<div class="mb-p">{pane(inner, w, h, aria[k])}</div>')
     gap = '<div class="trio-a" aria-hidden="true"></div>'
-    return '<div class="trio-f">' + gap.join(panes) + '</div>'
+    js = (
+        '<script>\n(function () {\n'
+        "  var fig = document.getElementById('fig-bands'); if (!fig) return;\n"
+        '  var F = ' + json.dumps(frames, separators=(',', ':')) + ';\n'
+        "  var panes = [].slice.call(fig.querySelectorAll('.mb-p'));\n"
+        "  if (!panes.length || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !('IntersectionObserver' in window)) return;\n"
+        '  var LAP = 3400, HOLD = 1400, t0 = null, seen = false;\n'
+        '  function at(fr, f) { var x = f * (fr.length - 1), i = Math.min(fr.length - 2, Math.floor(x)), a = x - i, p = fr[i], q = fr[i + 1];\n'
+        '    return [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a, p[3] + (q[3] - p[3]) * a, a < 0.5 ? p[4] : q[4]]; }\n'
+        '  function frame(t) {\n'
+        '    if (!seen) { t0 = null; return; }\n'
+        '    if (t0 === null) t0 = t;\n'
+        '    var f = Math.min(1, ((t - t0) % (2 * LAP + HOLD)) / (2 * LAP));\n'
+        '    panes.forEach(function (p, k) {\n'
+        '      var q = at(F[k], f), arr = p.querySelector(\'.mb-arr\'), dot = p.querySelector(\'.mb-dot\'), clip = p.querySelector(\'.mb-clip\');\n'
+        "      arr.setAttribute('x1', q[0].toFixed(1)); arr.setAttribute('y1', q[1].toFixed(1)); arr.setAttribute('x2', q[2].toFixed(1)); arr.setAttribute('y2', q[3].toFixed(1));\n"
+        "      dot.setAttribute('cx', q[0].toFixed(1)); dot.setAttribute('cy', q[1].toFixed(1));\n"
+        "      p.querySelector('.mb-m').setAttribute('opacity', q[4] ? 1 : 0.55);\n"
+        "      clip.setAttribute('width', (f * (clip.dataset.x1 - clip.dataset.x0) + 8).toFixed(1));\n"
+        "      [].forEach.call(p.querySelectorAll('.mb-home'), function (g) { g.setAttribute('opacity', f >= +g.dataset.at - 0.002 ? 1 : 0); });\n"
+        '    });\n'
+        '    requestAnimationFrame(frame);\n'
+        '  }\n'
+        '  new IntersectionObserver(function (es) { var was = seen; seen = es[0].isIntersecting; if (seen && !was) requestAnimationFrame(frame); }).observe(fig);\n'
+        '})();\n</script>'
+    )
+    return '<div class="trio-f">' + gap.join(panes) + '</div>' + js
 
 
 # ================================================================ chemistry's chain: shell, reaction, use
