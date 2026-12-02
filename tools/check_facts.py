@@ -746,8 +746,8 @@ def values() -> tuple[dict[str, object], dict[str, str]]:
         "build_post.DEPLETION_KIND, asserted equal to the clocks with no brake in tables (build_post.build)",
     )
     L_off, L_on = cf.sw_thresholds()
-    put("sw_off", f"{L_off:.1f}", "circuit_figures.sw_thresholds (lac model, where it lets go)")
-    put("sw_on", f"{L_on:.1f}", "circuit_figures.sw_thresholds (lac model, where it commits)")
+    put("sw_off", f"{L_off:.2f}", "circuit_figures.sw_thresholds (lac model, where it lets go)")
+    put("sw_on", f"{L_on:.2f}", "circuit_figures.sw_thresholds (lac model, where it commits)")
     put("ck_delay", word(int(cf.CK["D"])), "circuit_figures.CK['D']")
     put("ck_period", round(cf.check_clock()), "circuit_figures.check_clock (period at CK['D'])")
     put(
@@ -799,6 +799,16 @@ def values() -> tuple[dict[str, object], dict[str, str]]:
     ):
         assert fho[key]["models"] == v[raw], (name, fho[key]["models"], v[raw])
         put(f"g_{name}", fho[key][PG], f"{dj}.funnel.holdout.{key}.{PG}")
+    # groups are not additive: a group can hold a flat model and a filed one, or models from both sets
+    fpm = load("fingerprints.json")["models"]
+    lab = GR.labels()
+    g_flat = {lab[m["model"]] for m in fpm if m.get("status") == "ok" and m.get("row") == "flat"}
+    g_filed = {lab[m["model"]] for m in fpm if m.get("status") == "ok" and m.get("row") != "flat"}
+    assert len(g_flat) == v["g_fp_flat"] and len(g_filed) == v["g_fp_filed"]
+    assert v["g_fp_read"] == len(g_flat | g_filed)
+    put("g_fp_flat_filed_word", word(len(g_flat & g_filed)), "fingerprints.json + groups.labels(): groups holding a flat and a filed model")
+    span = v["g_auto"] + v["g_ho_n"] - v["g_both"]
+    put("g_span_word", word(span, cap=True), "g_auto + g_ho_n - g_both: groups with behaviour-labelled models in both sets")
     # the same counts recomputed here from the labels, so the audit's section and groups.py cannot drift apart
     autos = [m for m, d in dyn.items() if d.get("status") == "ok" and not d.get("forced") and d.get("behaviours")]
     assert GR.count(autos) == v["g_auto"] and GR.count(m["model"] for m in filed) == v["g_fp_filed"]
@@ -912,6 +922,25 @@ def values() -> tuple[dict[str, object], dict[str, str]]:
     cell = pc["table cells"]["r31"]["(2, 1, 0)"]
     assert cell["models"] == v["ro_models"]
     put("g_ro", cell[PG], f"{dj}.table cells.r31['(2, 1, 0)'].{PG} (Ro, the legend's sample)")
+    # the text pass (2026-12-02) writes some counts as shares; each phrase is computed and asserted here
+    def share(n: int, d: int) -> str:
+        r = n / d
+        for lo, hi, w in ((0.36, 0.44, "about two in five"), (0.30, 0.50, "fewer than half"), (0.70, 0.80, "three in four")):
+            if lo <= r < hi:
+                return w
+        return f"{n}/{d}"
+
+    put("dup_share", share(v["dup_models"], v["usable"]), "dup_models / usable, as a share")
+    assert v["dial_strict"] / v["squares"] < 0.5
+    put("strict_share", "fewer than half", "audit.json dial.strict.filled / 29 squares, asserted below one half")
+    put("loose_share", share(v["dial_tenth"], v["squares"]), "audit.json dial.sweep['0.1'].filled / 29 squares")
+    lo_, on_ = cf.sw_thresholds()
+    put("sw_half", "below half" if lo_ / on_ < 0.5 else "NOT below half", "circuit_figures.sw_thresholds: lets go / commits")
+    put("g_span_lc", word(v["g_auto"] + v["g_ho_n"] - v["g_both"]), "groups with behaviour-labelled models in both sets, in words")
+    r31_share = round(5 * float(str(v["g_r31_follows"]).rstrip("%")) / 100)
+    put("g_r31_follows_word", "two in five" if r31_share == 2 else str(v["g_r31_follows"]), "release 31 follows share, in fifths")
+    over = v["ho_follows"] - v["ho_filed"] // 2
+    put("ho_past_half", "one model past half" if over == 1 else f"{over} models past half", "holdout follows - floor(filed / 2)")
     return v, src
 
 
@@ -931,15 +960,21 @@ def F(section: str, text: str) -> Fact:
 
 FACTS = [
     # masthead lead
-    F("top", "Count those loops in {g_both} groups of related cell models ({models_670} models)"),
-    F("top", "Those counts make the table above, with {rt_blank} blank squares."),
+    F("top", "census of {g_both} groups of published cell models, every switch has a loop that feeds itself"),
     F("top", "{nort}/{nort_total} found with no running total (top rows)"),
     F("top", "{rt}/{rt_total} found with one or more"),
     F("top", "{read_min} min read"),
     # 01
-    F("close", "No exception in {g_auto} groups of published models ({auto} models; chapter 03)"),
+    F("close", "No exception in {g_auto} groups of published models (chapter 04)"),
     # 02, the model figures
-    F("circuits", "Between {sw_off} and {sw_on} the cell is on or off"),
+    F("circuits", "On at {sw_on} going up, off at {sw_off} coming down."),
+    F("models", "In the lac model of Figure 3, the push must fall {sw_half} the level that flipped it."),
+    F("table", "{g_span_lc} span both sets, so together they make {g_both}."),
+    F("table", "Its 2017 release holds {census} curated models"),
+    F("table", "Another {ho_listed}, curated since, stayed sealed"),
+    F("table", "{g_single} in the 2017 release and {g_ho_rings} newer ones"),
+    F("hidden", "strictly, {strict_share} the squares of rows one to three fill; within a tenth, {loose_share} do."),
+    F("atlas", "Six answers file {g_fp_filed} groups of models"),
     F("circuits", "In the model, {ck_delay} hours of delay make a {ck_period}-hour rhythm"),
     F("circuits", "which is {secant}"),
     F("circuits", "it needs {secant6}, has {rep_gain}"),
@@ -947,16 +982,9 @@ FACTS = [
     # 03
     F(
         "table",
-        "In {g_auto} groups with a readable behaviour ({auto} models), every switch has a self-feeding loop and every clock a brake, as a proved rule requires, and {g_ho_n} newer groups ({ho_n}) broke neither rule",
+        "In {g_auto} groups with a readable behaviour every switch has a self-feeding loop and every clock a brake, and {g_ho_n} newer groups broke neither rule",
     ),
-    F(
-        "table",
-        "Gain called the behaviour of all {g_single} single-loop circuits ({single} models), and of {g_ho_rings} newer ones ({ho_rings}).",
-    ),
-    F(
-        "table",
-        "Five models of the same fly clock, drawn at different detail, land at four addresses, and all of them tick.",
-    ),
+    F("table", "Five models of one fly clock land at four addresses and all of them tick"),
     F("top", "Ro{g_ro}({ro_models}) element number"),
     # Figure 8, the pipeline's steps (svg#pf) and their cards
     F("table", "{census} curated models"),
@@ -974,18 +1002,16 @@ FACTS = [
     F("table", "address {g_ap_n} ({ap_n}) {g_hap_n} ({hap_n})"),
     F(
         "table",
-        "{census} curated models. Downloaded BioModels release 31, the curated models of June 2017 ({release_mb} MB)",
+        "{census} curated models. BioModels release 31, the curated models of June 2017, checked against its fingerprint.",
     ),
-    F("table", "{usable} read as equations. Read each model’s equations"),
-    F("table", "The {usable} fall into {g_usable} groups of related models"),
-    F("table", "{dup_models} of the {usable} share a paper, equations or a named family with another"),
+    F("table", "{usable} read as equations. {excluded} could not be used"),
+    F("table", "Those {usable} fall into {g_usable} groups of related models"),
+    F("table", "And {dup_share} files share a paper, equations or a named family"),
     F("table", "{complete} every loop listed. Read each arrow’s sign"),
-    F("table", "{small} one to three loops. Kept the models with one to three loops"),
-    F("table", "Across the library, {loose_models} models have a loose running total and {paired} a paired one."),
-    F("table", "{run_alone} run on their own. Simulated each readable model from twelve starting states."),
-    F("table", "{forced} driven by an outside schedule were set aside, and {spent} ran out of work budget."),
+    F("table", "{small} one to three loops. Kept these, and marked their running totals three ways"),
+    F("table", "{run_alone} run on their own. Simulated each from twelve starting states, setting aside {forced} driven by an outside schedule."),
     F("table", "{auto} behaviour labelled. Labelled what each run did"),
-    F("table", "Another {unlabelled} never settled within 100,000 time units, or the solver failed."),
+    F("table", "Another {unlabelled} never settled."),
     F("table", "{ho_listed} curated since 2017. Listed and fetched"),
     F("table", "{ho_read} read as equations. Read with release 31’s pipeline"),
     F("table", "{ho_run_alone} run on their own. Ran each from twelve starting states"),
@@ -1000,14 +1026,10 @@ FACTS = [
     ),
     F(
         "table",
-        "Of {g_fp_read} groups with a readable answer in release 31, {g_fp_flat} barely moved ({fp_flat}/{fp_read} models); held out, {g_ho_flat}/{g_ho_atlas_read} ({ho_flat}/{ho_atlas_read}).",
+        "Of {g_fp_read} groups with a readable answer, {g_fp_flat} hold a model that barely moved, {g_fp_flat_filed_word} of them beside a filed one.",
     ),
     F("table", "Test: address, {g_ap_n} groups in release 31 and {g_hap_n} held out ({ap_n} and {hap_n} models)."),
-    F(
-        "table",
-        "{excluded} could not be used: {delays} use built-in delays, {onoff} use on-off rules, {unset} have values the solver cannot set and {no_arrows} gave no arrows at the states read.",
-    ),
-    F("table", "For {unfinished} models the search reached its step limit."),
+    F("table", "{unfinished} searches hit their step limit."),
     # 03, what a clean record is worth (PR #1)
     F("supplement", "So when all {g_auto} groups ({au_auto} models) stay inside both fences"),
     F(
@@ -1036,7 +1058,7 @@ FACTS = [
     ),
     F(
         "supplement",
-        "chapter 05’s atlas files each model by one answer and counts {g_fp_remembers} groups that remember and {g_fp_ticks} that tick ({fp_remembers} and {fp_ticks} models)",
+        "chapter 06’s atlas files each model by one answer and counts {g_fp_remembers} groups that remember and {g_fp_ticks} that tick ({fp_remembers} and {fp_ticks} models)",
     ),
     # 04
     F("hidden", "{rt_blank_word} of the {rt_total_word} running-total elements"),
@@ -1051,9 +1073,8 @@ FACTS = [
     F("hidden", "Why would seventeen hide?"),
     F(
         "hidden",
-        "Row three is the open question, since {loose_blank3} of its 16 stay blank even read loosely.",
+        "Row three is the open question, since {loose_blank3} of its 16 stay blank even read loosely, and the {ho_listed} models curated since 2017 filled none of them",
     ),
-    F("hidden", "Even the first new batch, {ho_listed} models curated since 2017, filled none of them"),
     # 04, auditing the loose reading (PR #1)
     F("supplement", "Strictly, rows one to three hold {dial_strict}/{squares} elements."),
     F(
@@ -1081,11 +1102,7 @@ FACTS = [
     F("atlas", "returns partly {g_fp_returns_partly} ({fp_returns_partly}) {wire_returns_partly}"),
     F("atlas", "rings {g_fp_rings} ({fp_rings}) {wire_rings}"),
     F("atlas", "follows {g_fp_follows} ({fp_follows}) {wire_follows}"),
-    F(
-        "atlas",
-        "Of {g_auto} groups that run on their own and match a behaviour label, {g_fp_read} gave a readable answer and {g_fp_flat} barely moved. Six answers hold the other {g_fp_filed} ({fp_filed} models)",
-    ),
-    F("atlas", "the ticks row alone holds {wire_ticks} different loop addresses"),
+    F("atlas", "the ticks row alone holds {wire_ticks} loop addresses"),
     F("atlas", "lands in {tyson_row}"),
     F(
         "atlas",
@@ -1093,10 +1110,10 @@ FACTS = [
     ),
     F(
         "atlas",
-        "Every newer model found a row, but half landed in follows: {g_ho_follows}/{g_ho_filed} groups ({ho_follows}/{ho_filed} models), against {g_r31_follows} in release 31",
+        "Every newer model found a row, but half landed in follows, against {g_r31_follows_word} in the 2017 release",
     ),
     # 05, other numbers a table could use (PR #1)
-    F("supplement", "chapter 03 found that what a circuit does survives redrawing in {fams_does}/{fams} families"),
+    F("supplement", "chapter 04 found that what a circuit does survives redrawing in {fams_does}/{fams} families"),
     F("supplement", "{fams_moved_word} family in {fams_word} did change what it does when redrawn"),
     F("supplement", "Deficiency could be computed today for the {rep_n} census models that have reactions."),
     # 07
@@ -1402,12 +1419,14 @@ def page_says(expected: str, text: str) -> str:
 SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z“(])")
 CITE = re.compile(r"\[[\d,–\s]+\]")
 NOISE = re.compile(
-    r"\[[\d,–\s]+\]|Figure S?\d+|chapters? \d+(?: to \d+)?|Supplement [A-E]|\b0[1-9](?=[a-z\s]|$)|ref(?:erence)?s? \d+|p53|Hog1|release 31|\bk = \d|elements? \d+(?:, \d+)*(?: and \d+)?"
+    r"\[[\d,–\s]+\]|Figure S?\d+|chapters? \d+(?: to \d+)?|Supplement [A-E]|\b0[1-9](?=[a-z\s]|$)|\b1[0-3](?=[a-z])|ref(?:erence)?s? \d+|p53|Hog1|release 31|\bk = \d|elements? \d+(?:, \d+)*(?: and \d+)?"
 )
 NUMBER = re.compile(r"\d")
 
 # Sentences with a number that is neither computed nor cited in the same paragraph, each read by hand.
 HAND = {
+    "slightly worse on the 2017 models, far worse on the newer batch": "the address test's grouped accuracies, pinned as facts in Figure 13's row 3 (address against sign rules, release 31 and held out)",
+    "any two counts that each run from 0 to n": "arithmetic: (n + 1)^2 pairs of counts in 0..n",
     "1999 model has two, one of each kind": "r31_structure_traj.jsonl through build_post.build fly_txt (asserted there; Supplement C states the same five models: one loop, two (+ −), two (− −) twice, 14)",
     "a pulse of height 0.2 needs a little over four hours": "arithmetic on gen:hypo: dose = 0.2 × T passes circuit_figures.sw_thresholds()[1] = 0.80 at T = 4 h, and at twice the height in half the time; check_hypo asserts equal doses flip alike",
     "the three rows fill 2/4, 5/9 and 5/16": "gen:band (circuit_figures.py from the census tables): filled squares per row under the strict reading",
@@ -1446,7 +1465,6 @@ HAND = {
     "st > 0": "code line (loops.py)",
     "spread_starts": "code line (dynamics.py)",
     "a0_tr + a_tr": "rate law of BIOMD0000000012",
-    "On at 0.86 going up": "circuit_figures.py --check asserts the lac switch flips on at L = 0.86 and off at 0.33 (check_switch)",
     "must agree in at least 2/3": "fail line: a threshold fixed in the essential-loops plan before any run, not a result",
     "42/106 rate-rule models": "history: the first full run's audit, not recomputed (git log of analysis/loops.py)",
     "(6/16)": "tables_traj.json rows[3].distinct_autonomous_behaviours = 6",

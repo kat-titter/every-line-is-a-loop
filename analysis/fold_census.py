@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / 'analysis'))
 import table_figures as TF  # noqa: E402
 import loop_morph as LM  # noqa: E402
 import groups as GR  # noqa: E402  one model per group of related models
+import glossary as GL  # noqa: E402  the hover glossary and its folded list
 
 BUILD = ROOT / 'build' / 'count-the-elements.html'
 ESSAY = ROOT / 'every-line-is-a-loop.html'
@@ -870,6 +871,7 @@ def main() -> dict:
         # Figure 7 (one published model) lives in chapter 03 as #fig-model; the build's supplement copy goes
         'supp': strip_figure(strip_s17(clean(supp)), 'Figure 7. One published model.'),
         'refs-extra': '\n'.join(f'<li>{li}</li>' for k, li in extras),
+        'glossary': GL.block(),
     }
     for name, body in blocks.items():
         pat = re.compile(r'(<!-- gen:' + name + r' -->).*?(<!-- /gen:' + name + r' -->)', re.S)
