@@ -961,7 +961,7 @@ def F(section: str, text: str) -> Fact:
 FACTS = [
     # masthead lead
     F("top", "census of {g_both} groups of published cell models, every switch has a loop that feeds itself"),
-    F("top", "{nort}/{nort_total} found with no running total (top rows)"),
+    F("top", "{nort}/{nort_total} found with no integral loop (top rows)"),
     F("top", "{rt}/{rt_total} found with one or more"),
     F("top", "{read_min} min read"),
     # 01
@@ -1093,15 +1093,15 @@ FACTS = [
     F("supplement", "all {readings_below} readings below one thin out smoothly toward zero"),
     F("supplement", "Off to one side sits a pile of {readings_zero} that read as zero"),
     # 05
-    F("atlas", "ticks {g_fp_ticks} ({fp_ticks}) {wire_ticks} {atlas_rules_hold} has a brake"),
+    F("atlas", "oscillates {g_fp_ticks} ({fp_ticks}) {wire_ticks} {atlas_rules_hold} has negative feedback"),
     F(
         "atlas",
-        "remembers {g_fp_remembers} ({fp_remembers}) {wire_remembers} {atlas_rules_hold} has a self-feeding loop",
+        "bistable {g_fp_remembers} ({fp_remembers}) {wire_remembers} {atlas_rules_hold} has positive feedback",
     ),
-    F("atlas", "returns exactly {g_fp_returns_exactly} ({fp_returns_exactly}) {wire_returns_exactly}"),
-    F("atlas", "returns partly {g_fp_returns_partly} ({fp_returns_partly}) {wire_returns_partly}"),
-    F("atlas", "rings {g_fp_rings} ({fp_rings}) {wire_rings}"),
-    F("atlas", "follows {g_fp_follows} ({fp_follows}) {wire_follows}"),
+    F("atlas", "perfect adaptation {g_fp_returns_exactly} ({fp_returns_exactly}) {wire_returns_exactly}"),
+    F("atlas", "partial adaptation {g_fp_returns_partly} ({fp_returns_partly}) {wire_returns_partly}"),
+    F("atlas", "resonance {g_fp_rings} ({fp_rings}) {wire_rings}"),
+    F("atlas", "graded response {g_fp_follows} ({fp_follows}) {wire_follows}"),
     F("atlas", "the ticks row alone holds {wire_ticks} loop addresses"),
     F("atlas", "lands in {tyson_row}"),
     F(
@@ -1110,7 +1110,7 @@ FACTS = [
     ),
     F(
         "atlas",
-        "Every newer model found a row, but half landed in follows, against {g_r31_follows_word} in the 2017 release",
+        "Every newer model found a row, but half landed in graded response, against {g_r31_follows_word} in the 2017 release",
     ),
     # 05, other numbers a table could use (PR #1)
     F("supplement", "chapter 04 found that what a circuit does survives redrawing in {fams_does}/{fams} families"),
@@ -1135,7 +1135,7 @@ FACTS = [
         "resultfailed{g_ap_address}% against the sign rules’ {g_ap_sign}% (models: {ap_address}% against {ap_sign}%); held out, {g_hap_address}% against {g_hap_sign}% ({hap_address}% against {hap_sign}%).",
     ),
     F("question", "test{small} small models; {ho_small} held out."),
-    F("question", "Over half the new models land in follows ({r31_follows} in release 31)"),
+    F("question", "Over half the new models land in graded response ({r31_follows} in release 31)"),
     F("question", "test{g_fp_filed} groups ({fp_filed} models); {g_ho_filed} ({ho_filed}) held out."),
     F(
         "question",

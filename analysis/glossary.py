@@ -240,7 +240,7 @@ TERMS: dict[str, tuple[str, str, str, str, str]] = {
         'Answering one rhythm of pushes more strongly than slower or faster ones.',
         'A band-pass filter.', r'resonan\w+|ringing'),
     'catch-all': (
-        FIELDS[2], 'follows (the catch-all row)',
+        FIELDS[2], 'graded response (the catch-all row)',
         'The atlas row for circuits that move when pushed and stay moved: whatever fits no sharper row lands here.',
         'An “other” class. When it grows, the classifier is saying less.', r'catch-all'),
     # computing and method

@@ -460,7 +460,7 @@ def cell_switch() -> str:
         + ''.join(sugar(x, y) for x, y in ((34, 28), (58, 16), (80, 32), (104, 18), (126, 34)))
         + '</g>'
     )
-    s += label(14, 50, 'lactose outside', anchor='start', fill='var(--muted)', size=12)
+    s += label(14, 50, 'extracellular lactose', anchor='start', fill='var(--muted)', size=12)
     s += fx('M120 34 L160 52', 'act', 'in')
     s += fx('M177 86 L177 118', 'act', 'pump')
     # lactose inside: the pool that the loop fills
@@ -629,7 +629,7 @@ def signal_switch() -> str:
     s += f'<polyline class="tr" points="{pts(tr, x0, x1, y0, y1, tmin, tmax, 0, 5.8)}" fill="none" stroke="var(--accent-text)" stroke-width="2.2" stroke-linejoin="round"/>'
     s += f'<circle class="now" cx="{x1}" cy="{y0 - (y0 - y1) * tr[-1][2] / 5.8:.1f}" r="4" fill="var(--accent-text)"/>'
     s += legend(
-        [('LacY, the pump', 'var(--accent-text)', 2.2, ''), ('lactose outside (slider)', 'var(--muted)', 1.4, '5 4')],
+        [('LacY, the pump', 'var(--accent-text)', 2.2, ''), ('extracellular lactose (slider)', 'var(--muted)', 1.4, '5 4')],
         x0,
         y0 + 32,
     )
@@ -648,11 +648,11 @@ def fig_switch() -> tuple[str, str]:
     end = sw_run(SW['sched'], SW['T0'])[-1]
     panes = (
         pane_html('cell', 'cell', 'sw-r1', f'lactose in  {end[3]:.2f}', cell_switch())
-        + pane_html('circuit', 'circuit', 'sw-r2', '1 loop, 0 brakes', circuit_switch())
-        + pane_html('signal', 'signal', 'sw-r3', f'LacY  {end[2]:.2f}  on', signal_switch())
+        + pane_html('circuit', 'circuit', 'sw-r2', '1 positive loop', circuit_switch())
+        + pane_html('signal', 'level', 'sw-r3', f'LacY  {end[2]:.2f}  on', signal_switch())
     )
     ctl = (
-        '<div class="ctl"><label for="sw-L">lactose outside</label>'
+        '<div class="ctl"><label for="sw-L">extracellular lactose</label>'
         f'<input id="sw-L" type="range" min="0" max="150" value="{int(SW["L0"] * 100)}" aria-label="Lactose outside the cell" style="--p: {SW["L0"] / 1.5 * 100:.0f}%">'
         f'<output for="sw-L" id="sw-Lv">{SW["L0"]:.2f}</output></div>'
     )
@@ -761,11 +761,11 @@ def fig_clock() -> tuple[str, str]:
     period = check_clock()
     panes = (
         pane_html('cell', 'cell', 'ck-r1', 'PER:CRY in  0.05', cell_clock())
-        + pane_html('circuit', 'circuit', 'ck-r2', '1 loop, 1 brake', circuit_clock())
-        + pane_html('signal', 'signal', 'ck-r3', f'period  {period:.0f} h', signal_clock())
+        + pane_html('circuit', 'circuit', 'ck-r2', '1 negative loop', circuit_clock())
+        + pane_html('signal', 'level', 'ck-r3', f'period  {period:.0f} h', signal_clock())
     )
     ctl = (
-        '<div class="ctl"><label for="ck-D">the extra wait</label>'
+        '<div class="ctl"><label for="ck-D">added delay</label>'
         f'<input id="ck-D" type="range" min="0" max="{int(CK["Dmax"] * 10)}" value="{int(CK["D"] * 10)}" aria-label="Extra delay before PER:CRY acts, in hours" style="--p: 75%">'
         f'<output for="ck-D" id="ck-Dv">{CK["D"]:.1f} h</output></div>'
     )
@@ -895,14 +895,14 @@ def fig_adapter() -> tuple[str, str]:
     """The adapter figure: (panes, controls and chain)."""
     panes = (
         pane_html('cell', 'cell', 'ad-r1', 'methyl  2.0', cell_adapter())
-        + pane_html('circuit', 'circuit', 'ad-r2', '1 loop, 1 brake, &#8747;', circuit_adapter())
-        + pane_html('signal', 'signal', 'ad-r3', 'activity  0.333  at set point', signal_adapter())
+        + pane_html('circuit', 'circuit', 'ad-r2', '1 negative loop, &#8747;', circuit_adapter())
+        + pane_html('signal', 'level', 'ad-r3', 'activity  0.333  at set point', signal_adapter())
     )
     ctl = (
-        '<div class="ctl ctl-2"><label for="ad-L">food outside</label>'
+        '<div class="ctl ctl-2"><label for="ad-L">attractant</label>'
         f'<input id="ad-L" type="range" min="0" max="{int(AD["Lmax"] * 10)}" value="{int(AD["step"] * 10)}" aria-label="Food outside the cell" style="--p: 50%">'
         f'<output for="ad-L" id="ad-Lv">{AD["step"]:.1f}</output>'
-        '<button type="button" class="chip tog" id="ad-leak" aria-pressed="false">let the total leak</button></div>'
+        '<button type="button" class="chip tog" id="ad-leak" aria-pressed="false">leaky integrator</button></div>'
     )
     return f'<div class="deep">{panes}</div>', ctl
 
@@ -918,9 +918,9 @@ def circuit_hypo() -> str:
     s += edge(S, A, 'act', 'sum', curve=-10)
     s += edge(A, B, 'act', 'ab', curve=-24)
     s += edge(B, A, 'act', 'ba', curve=-24)
-    s += pill(*S[:2], S[2], 'running total &#8747;') + pill(*A[:2], A[2], 'A') + pill(*B[:2], B[2], 'B')
+    s += pill(*S[:2], S[2], 'integrator &#8747;') + pill(*A[:2], A[2], 'A') + pill(*B[:2], B[2], 'B')
     s += label(185, 195, '+', size=16, fill='var(--accent-text)', extra=' font-weight="600"')
-    s += mono(20, 276, '1 loop  0 brakes  1 running total', size=12, fill='var(--ink)')
+    s += mono(20, 276, '1 positive loop  1 integrator', size=12, fill='var(--ink)')
     return pane(
         s,
         PW,
@@ -935,7 +935,7 @@ def recipe_hypo() -> str:
     """The hypothetical switch's recipe pane."""
     rows = (
         ('input', 'a pulse of height 0.2 for T hours'),
-        ('running total', 'dose = 0.2 &#215; T, never forgotten'),
+        ('integrator', 'dose = 0.2 &#215; T, never forgotten'),
         ('switch', 'the lac loop of Figure 3, fed the dose'),
         ('flips when', f'dose passes {sw_thresholds()[1]:.2f}, the lac switch\'s own threshold'),
         ('never matters', 'how high the pulse was'),
@@ -979,7 +979,7 @@ def signal_hypo() -> str:
     s += legend(
         [
             ('the switch, A', 'var(--accent-text)', 2.2, ''),
-            ('running total', 'var(--ink)', 1.4, ''),
+            ('integrator', 'var(--ink)', 1.4, ''),
             ('the pulse (slider)', 'var(--muted)', 1.4, '5 4'),
         ],
         x0,
@@ -1001,7 +1001,7 @@ def fig_hypo() -> tuple[str, str]:
     panes = (
         pane_html('circuit', 'circuit', 'hy-r1', f'dose  {HY["s"] * HY["T"]:.2f}', circuit_hypo())
         + pane_html('circuit', 'recipe', 'hy-r2', 'Sw&#8747;, element 2', recipe_hypo())
-        + pane_html('signal', 'signal', 'hy-r3', 'switch  off', signal_hypo())
+        + pane_html('signal', 'level', 'hy-r3', 'switch  off', signal_hypo())
     )
     ctl = (
         '<div class="ctl ctl-2"><label for="hy-T">pulse length</label>'
@@ -1063,7 +1063,7 @@ def fig_window() -> tuple[str, str]:
             x1,
             y0,
             y1,
-            'the push toward disease',
+            'input toward disease',
             'the switch',
             [(L / 1.4, f'{L:g}') for L in (0, 0.5, 1.0)],
             [(0, 'off'), (5 / 5.4, 'on')],
@@ -1071,7 +1071,7 @@ def fig_window() -> tuple[str, str]:
         + '</g>'
     )
     # the thresholds where the switch commits and where it lets go, measured on the model
-    for L, word in ((L_off, 'lets go'), (L_on, 'commits')):
+    for L, word in ((L_off, 'off at'), (L_on, 'on at')):
         s += f'<line x1="{X(L):.1f}" y1="{y0}" x2="{X(L):.1f}" y2="{y1 - 20}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"/>'
         s += mono(
             X(L), y1 - 26, f'{word} {L:.2f}', anchor='middle', fill='var(--ink)'
@@ -1156,8 +1156,8 @@ SPINE = {
         'brakes': 0,
         'integ': False,
         'trace': 'holds two states',
-        'shape': 'self-feeding loop',
-        'behaviour': 'remembers,|if strong enough',
+        'shape': 'positive feedback',
+        'behaviour': 'bistable,|if strong enough',
         'function': 'copies food|that lasts',
     },
     'clock': {
@@ -1165,8 +1165,8 @@ SPINE = {
         'brakes': 1,
         'integ': False,
         'trace': 'ticks',
-        'shape': 'brake',
-        'behaviour': 'ticks,|if strong and late',
+        'shape': 'negative feedback',
+        'behaviour': 'oscillates,|if strong and late',
         'function': 'copies the day',
     },
     'adapter': {
@@ -1174,8 +1174,8 @@ SPINE = {
         'brakes': 1,
         'integ': True,
         'trace': 'adapts exactly',
-        'shape': 'brake,|running total',
-        'behaviour': 'returns exactly,|at any strength',
+        'shape': 'negative feedback,|through an integrator',
+        'behaviour': 'perfect adaptation,|at any gain',
         'function': 'copies the|background',
     },
     'swint': {
@@ -1183,8 +1183,8 @@ SPINE = {
         'brakes': 0,
         'integ': True,
         'trace': 'adds up, commits',
-        'shape': 'self-feeding loop,|running total',
-        'behaviour': 'flips on a total',
+        'shape': 'positive feedback,|through an integrator',
+        'behaviour': 'switches on|the integrated dose',
         'function': 'copies a dose',
         'predicted': True,
     },
@@ -1363,7 +1363,7 @@ def fig_bands() -> str:
             f'stroke-width="1.6" marker-end="url(#fx-arrow-ink)"/><circle class="mb-dot" cx="{hx}" cy="{hy}" r="3.2" fill="var(--ink)"/></g>'
         )
         inner += mono(w / 2, 158, bottom, anchor='middle', fill=col, size=12)
-        inner += mono(X1, 179, 'remembers' if k % 2 == 0 else 'ticks every two laps', anchor='end', fill='var(--muted)', size=12)
+        inner += mono(X1, 179, 'bistable' if k % 2 == 0 else 'oscillates: 2 laps', anchor='end', fill='var(--muted)', size=12)
         inner += mono(X0 - 6, yh + 4, 'upright', anchor='end', fill='var(--muted)', size=12)
         inner += mono(X0 - 6, yl + 4, 'flipped', anchor='end', fill='var(--muted)', size=12)
         inner += (
@@ -1453,7 +1453,7 @@ def fig_band() -> str:
     D = D['defs']['ref24_rank'] if 'defs' in D else D['ref24_rank']
     w, h, c, gap = 300, 168, 22, 28
     panes = []
-    for key, title in (('essay', 'strict: returns exactly'), ('essay_near', 'loose: within a tenth')):
+    for key, title in (('essay', 'strict: perfect adaptation'), ('essay_near', 'loose: within a tenth')):
         s = mono(w / 2, 18, title, anchor='middle', fill='var(--ink)')
         x, filled_all = 14, 0
         for nu in (1, 2, 3):
@@ -1494,7 +1494,10 @@ ATLAS_GLYPH = {
     'rings': IA.TRACE['rings, then settles'],
     'follows': 'M1 12H8C11 4 14 4 31 4',
 }
-ATLAS_RULE = {'ticks': ('-', 'has a brake'), 'remembers': ('+', 'has a self-feeding loop')}
+ATLAS_RULE = {'ticks': ('-', 'has negative feedback'), 'remembers': ('+', 'has positive feedback')}
+# each row's label in the field's terms; the keys are the census's row names (results/fingerprints.json)
+ATLAS_LABEL = {'ticks': 'oscillates', 'remembers': 'bistable', 'returns exactly': 'perfect adaptation',
+               'returns partly': 'partial adaptation', 'rings': 'resonance', 'follows': 'graded response'}
 
 
 def fig_atlas() -> str:
@@ -1536,7 +1539,7 @@ def fig_atlas() -> str:
         else:
             rule = ''
         body += (
-            f'<tr><th scope="row">{glyph}{r}</th><td class="sq"><span class="squares">{squares}</span>'
+            f'<tr><th scope="row">{glyph}{ATLAS_LABEL[r]}</th><td class="sq"><span class="squares">{squares}</span>'
             f'<span class="n">{n_groups} <span class="raw">({len(mem)})</span></span></td>'
             f'<td class="n">{len(addrs) if addrs else "&#8211;"}</td><td class="rule">{rule}</td></tr>'
         )
@@ -1803,9 +1806,9 @@ def hero() -> str:
     c = pts(ad, 8, w - 8, h - 8, 10, 0, AD['T0'], 0, 1.05, vi=2)
     return (
         '<div class="hero-row">'
-        + strip('switch', 'holds two states', a, 'var(--accent-text)', 'flips once, stays')
-        + strip('clock', 'ticks', b, 'var(--accent2-text)', 'one brake, ticks')
-        + strip('adapter', 'adapts exactly', c, 'var(--accent2-text)', 'returns exactly')
+        + strip('switch', 'holds two states', a, 'var(--accent-text)', 'bistable: switches once, stays')
+        + strip('clock', 'ticks', b, 'var(--accent2-text)', 'one negative loop: oscillates')
+        + strip('adapter', 'adapts exactly', c, 'var(--accent2-text)', 'perfect adaptation')
         + '</div>'
     )
 
@@ -1992,7 +1995,7 @@ JS_CLOCK = '''\
       period = (hi - lo > 0.02 && peaks.length > 1) ? (peaks[peaks.length - 1] - peaks[0]) / (peaks.length - 1) : null;
       chart.draw(0, true);
       $('ck-r3').textContent = period ? 'period  ' + period.toFixed(0) + ' h' : 'settles  no tick';
-      $('ck-r2').textContent = '1 loop, 1 brake' + (period ? '' : ', too quick');
+      $('ck-r2').textContent = '1 negative loop' + (period ? '' : ', too quick');
     }
     function at(t) { var i = clamp(Math.round(t / Q.dt / 5), 0, run.length - 1); return run[i]; }
     function paint(dtWall) {

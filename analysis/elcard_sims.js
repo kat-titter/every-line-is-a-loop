@@ -47,7 +47,7 @@ var ElSims = (function () {
     ends.slice().sort(function (a, b) { return a - b; }).forEach(function (v) { if (!lv.length || v - lv[lv.length - 1] > 0.2) lv.push(v); });
     return {lines: lines, log: true, lo: 0.08, hi: L[m] * 1.4, n: lv.length, T: 40, y: 'amount of X',
       key: [['line', 'X, from ' + (m + 1) + ' starting levels']],
-      say: lv.length === 1 ? 'every start ends at one level: 1 state' : 'starts end on ' + lv.length + ' levels: ' + lv.length + ' states'};
+      say: lv.length === 1 ? 'every start ends at one level: 1 stable state' : 'starts end on ' + lv.length + ' levels: ' + lv.length + ' stable states'};
   }
 
   // ---- a running total feeding a switch: a short pulse is ignored, a long one of the same height commits ----
@@ -65,9 +65,9 @@ var ElSims = (function () {
       if (i % 6 === 0) { tr.push(x); for (k = 0; k < j; k++) tots[k].push(I[k] / 0.8 * 2.2); band.push(anyOn ? 1 : 0); }
     }
     var on_ = x > 2;
-    return {lines: [tr], totals: tots, guide: 2.2, guideLab: 'total 0.80', lo: 0, hi: 4.4, band: band, committed: on_, dose: H * T, T: 30, y: 'amount of X',
-      key: [['line', 'X, the switch']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), j > 1 ? 'running total ' + (q + 1) : 'running total']; }), [['guide', 'a total of 0.80'], ['band', 'input on, height 0.2']]),
-      say: (long ? 'long' : 'short') + ' pulse, total ' + fix(H * T) + (j > 1 ? ' each' : '') + (on_ ? ' > 0.80: commits' : ' < 0.80: ignored')};
+    return {lines: [tr], totals: tots, guide: 2.2, guideLab: 'integrator 0.80', lo: 0, hi: 4.4, band: band, committed: on_, dose: H * T, T: 30, y: 'amount of X',
+      key: [['line', 'X, the switch']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), j > 1 ? 'integrator ' + (q + 1) : 'integrator']; }), [['guide', 'integrator threshold, 0.80'], ['band', 'input on, height 0.2']]),
+      say: (long ? 'long' : 'short') + ' pulse, dose ' + fix(H * T) + (j > 1 ? ' each' : '') + (on_ ? ' > 0.80: switches' : ' < 0.80: no response')};
   }
 
   // ---- a braking ring: settles below Thron's secant threshold, ticks above it ----
@@ -86,8 +86,8 @@ var ElSims = (function () {
     for (s = 0; s < RING; s++) xs.push(xf * (s === 0 ? 1.6 : 1));             // a push off the steady state
     for (i = 0; i < N; i++) { xs = ringStep(xs, b, 0, dt); full.push(xs[RING - 1]); if (i % 7 === 0) tr.push(xs[RING - 1]); }
     var late = full.slice(Math.round(N * 0.6)), sw = Math.max.apply(null, late) - Math.min.apply(null, late), G = ringGain(b), tick = sw > 0.05 * xf;
-    return {lines: [tr], lo: 0, hi: 4.2, ticks: tick, gain: G, T: 90, y: 'amount of X', key: [['line', 'X, the ring\u2019s fifth step, after a push']],
-      say: 'loop gain ' + fix(G, 1) + (G > SEC ? ' > ' : ' < ') + fix(SEC) + ', the 5-step threshold: ' + (tick ? 'ticks' : 'settles')};
+    return {lines: [tr], lo: 0, hi: 4.2, ticks: tick, gain: G, T: 90, y: 'amount of X', key: [['line', 'X, the ring\u2019s fifth step, after a perturbation']],
+      say: 'loop gain ' + fix(G, 1) + (G > SEC ? ' > ' : ' < ') + fix(SEC) + ', the 5-step threshold: ' + (tick ? 'sustained oscillation' : 'stable steady state')};
   }
 
   // ---- a self-feeding switch with a slow brake: weak brake holds, strong brake fires and resets ----
@@ -107,8 +107,8 @@ var ElSims = (function () {
   }
   function relaxCard(strong) {
     var r = relax(strong ? 0.5 : 0.2), per = interval(r.full, Math.round(r.full.length / 2), r.full.length, 1.6, r.dt);
-    return {lines: [r.tr], lo: 0, hi: 3.4, fires: r.fires, T: 200, y: 'amount of X', key: [['line', 'X, fed by itself, held back by a slow brake']],
-      say: 'brake ' + (strong ? 'strong: fires and resets, a spike every ' + Math.round(per) : 'weak: holds high at ' + fix(r.level, 1))};
+    return {lines: [r.tr], lo: 0, hi: 3.4, fires: r.fires, T: 200, y: 'amount of X', key: [['line', 'X, positive feedback and slow negative feedback']],
+      say: 'negative feedback gain ' + (strong ? 'high: relaxation oscillation, period ' + Math.round(per) : 'low: high steady state at ' + fix(r.level, 1))};
   }
 
   // ---- working memory: two self-feeding loops hold a state, one brake wears it away ----
@@ -133,16 +133,16 @@ var ElSims = (function () {
       if (i % 10 === 0) { tr.push(x); band.push(on ? 1 : 0); for (q = 0; q < na; q++) tots[q].push(I[q] / 0.8 * 2.2); bt.push(b); }
     }
     var set = held > 100, stays = x > 2;
-    var what = !set ? 'ignored' : stays ? 'holds' : (na ? 'commits, then ' : '') + 'lets go at t = ' + Math.round(letGo);
+    var what = !set ? 'no response' : stays ? 'persistent memory' : (na ? 'switches, then ' : '') + 'released at t = ' + Math.round(letGo);
     // the brake's running total, when it is one, drawn last (its square is the last in the shape), scaled to the plot
     tots = tots.slice(0, na);
     var bmax = Math.max.apply(null, bt) || 1;
     if (opt.integral) tots.push(bt.map(function (v) { return v / bmax * 3.3; }));
     return {lines: [tr], totals: tots, lo: 0, hi: 4.4, band: band, set: set, holds: stays, letGo: letGo, T: 120, y: 'amount of X',
-      guide: na ? 2.2 : undefined, guideLab: na ? 'total 0.80' : undefined,
-      key: [['line', 'X, held by two self-feeding loops']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), (tots.length > 1 ? 'running total ' + (q + 1) : 'running total') + (opt.integral && q === tots.length - 1 ? ', on the brake (scaled)' : '')]; }),
-        na ? [['guide', 'a total of 0.80'], ['band', 'input on, height 0.2']] : [['band', 'input pulse']]),
-      say: (na ? (opt.long ? 'long' : 'short') + ' pulse, total ' + fix(0.2 * T) + (na > 1 ? ' each' : '') + (set ? ' > 0.80: ' : ' < 0.80: ') : 'brake ' + (opt.strong ? 'strong: ' : 'weak: ')) + what};
+      guide: na ? 2.2 : undefined, guideLab: na ? 'integrator 0.80' : undefined,
+      key: [['line', 'X, held by two positive feedback loops']].concat(tots.map(function (_, q) { return ['tot' + (q + 1), (tots.length > 1 ? 'integrator ' + (q + 1) : 'integrator') + (opt.integral && q === tots.length - 1 ? ', on the negative loop (scaled)' : '')]; }),
+        na ? [['guide', 'integrator threshold, 0.80'], ['band', 'input on, height 0.2']] : [['band', 'input pulse']]),
+      say: (na ? (opt.long ? 'long' : 'short') + ' pulse, dose ' + fix(0.2 * T) + (na > 1 ? ' each' : '') + (set ? ' > 0.80: ' : ' < 0.80: ') : 'negative feedback gain ' + (opt.strong ? 'high: ' : 'low: ')) + what};
   }
 
   // ---- a clock whose mean is held by a running total: a push lifts it, the total brings the mean back exactly ----
@@ -167,9 +167,9 @@ var ElSims = (function () {
       after = cycleMean(full, N - Math.round(60 / dt), N, 2), late = full.slice(N - Math.round(60 / dt)),
       tick = Math.max.apply(null, late) - Math.min.apply(null, late) > 0.5;
     return {lines: [tr], faint: [runMean(full, interval(full, 0, k0, 2, dt) / dt, 10)], guide: r, guideLab: 'set', lo: 0, hi: 5, mark: step / (N * dt), mean: [before, after], set: r, T: 300, y: 'amount of X',
-      key: [['line', 'X, the clock'], ['faint', 'its mean over one cycle'], ['guide', 'set point'], ['mark', 'push, +3 to production']],
+      key: [['line', 'X, the clock'], ['faint', 'period-averaged X'], ['guide', 'set point'], ['mark', 'step disturbance, +3 to production']],
       ticks: tick,
-      say: 'mean ' + fix(before) + ' before the push, ' + fix(after) + ' after: ' + (tick ? 'still ticking' : 'exact, but at rest')};
+      say: 'period-averaged X ' + fix(before) + ' before the step, ' + fix(after) + ' after: ' + (tick ? 'sustained oscillation' : 'perfect adaptation, stable steady state')};
   }
 
   // ---- the firing switch with a running total on its input: a step speeds it up, then the total brings it back ----
@@ -188,16 +188,16 @@ var ElSims = (function () {
     var k0 = Math.round(step / dt), w = Math.round(120 / dt);
     var before = interval(full, 0, k0, 1.6, dt), just = interval(full, k0, k0 + Math.round(80 / dt), 1.6, dt), after = interval(full, N - w, N, 1.6, dt);
     return {lines: [tr], faint: [runMean(full, before / dt, 10)], guide: r, guideLab: 'set', lo: 0, hi: 3.4, mark: step / (N * dt), every: [before, just, after], set: r,
-      T: 1100, y: 'amount of X', key: [['line', 'X, firing'], ['faint', 'its mean over one cycle'], ['guide', 'set point'], ['mark', 'step in input, +0.15']],
+      T: 1100, y: 'amount of X', key: [['line', 'X, spiking'], ['faint', 'period-averaged X'], ['guide', 'set point'], ['mark', 'step input, +0.15']],
       mean: [cycleMean(full, 0, k0, 1.6), cycleMean(full, N - w, N, 1.6)],
-      say: 'a spike every ' + Math.round(before) + '; after the step every ' + Math.round(just) + ', then ' + Math.round(after) + ' again'};
+      say: 'period ' + Math.round(before) + '; after the step ' + Math.round(just) + ', then ' + Math.round(after) + ' again'};
   }
 
   // ---- a running total with no loop: counts up while more comes in than goes out, runs down otherwise ----
   function count(up) {
     var x = up ? 0.5 : 4.5, dt = 0.1, N = Math.round(60 / dt), tr = [], i, rate = up ? 0.07 : -0.07;
     for (i = 0; i < N; i++) { x = Math.max(0, x + dt * rate); if (i % 2 === 0) tr.push(x); }
-    return {lines: [tr], lo: 0, hi: 5, T: 60, y: 'running total', key: [['line', 'the total']], say: up ? 'in > out: counts up, nothing stops it' : 'in < out: runs down to empty'};
+    return {lines: [tr], lo: 0, hi: 5, T: 60, y: 'integrator state', key: [['line', 'the integrator']], say: up ? 'net flux in > out: integrates, nothing stops it' : 'net flux in < out: depletes to empty'};
   }
 
   // ================================================================ the table's test: one input, every circuit
@@ -210,7 +210,7 @@ var ElSims = (function () {
   // threshold sits between the long weak pulse and the short strong one. The firing switch runs on a faster clock
   // (speed, circuit units per axis unit), since every axis here is arbitrary.
   var TT = 60, T0 = 10, SAMP = 0.2, NS = Math.round(TT / SAMP) + 1;   // SAMP divides every circuit's dt (x speed) exactly
-  var TESTS = [['none', 'no input'], ['short', 'short strong pulse'], ['long', 'long weak pulse'], ['step', 'step'], ['loop', 'weak vs strong loop']];
+  var TESTS = [['none', 'no input'], ['short', 'short strong pulse'], ['long', 'long weak pulse'], ['step', 'step'], ['loop', 'low vs high loop gain']];
   // the input: height and length (axis units). The long weak pulse is Figure 9's own (0.2 for 6, a dose of 1.2); the
   // short strong one is five times as high for a third of the time; the step holds 0.5 from t = 10 on
   var PULSE = {short: [1, 2], long: [0.2, 6], step: [0.5, Infinity], loop: [1, 2]};
@@ -359,26 +359,26 @@ var ElSims = (function () {
       M.set = up;
     }
     switch (kind) {
-      case 'count': say = end === 0 ? 'nothing comes in, so it stays at 0' : test === 'step' ? 'climbs as long as the input lasts' : 'keeps the whole dose, ' + fix(end, 1); break;
+      case 'count': say = end === 0 ? 'no input, so it stays at 0' : test === 'step' ? 'integrates while the input lasts' : 'integrates the whole dose, ' + fix(end, 1); break;
       case 'states':
-        if (n === 1) say = end > 2.5 ? 'flips on and stays on' : M.peak > base + 0.5 ? 'rises, then falls back' : 'ignores it';
-        else say = !M.held ? (M.peak > base + 0.5 ? 'rises, then falls back' : 'ignores it') : 'climbs ' + M.held + (M.held > 1 ? ' rungs' : ' rung') + ' and stays';
+        if (n === 1) say = end > 2.5 ? 'switches on and stays on' : M.peak > base + 0.5 ? 'transient response' : 'no response';
+        else say = !M.held ? (M.peak > base + 0.5 ? 'transient response' : 'no response') : 'steps up ' + M.held + (M.held > 1 ? ' stable states' : ' stable state') + ' and stays';
         break;
       case 'commit':
-        if (n === 1) say = end > 2.5 ? 'commits on its dose' : end > base + 0.5 ? 'rises with its dose, commits to nothing' : test === 'none' ? 'stays off' : 'too little dose, stays off';
-        else say = M.held ? 'commits by dose, ' + M.held + (M.held > 1 ? ' rungs' : ' rung') : end > base + 0.3 ? 'rises with its dose, commits to nothing' : test === 'none' ? 'stays off' : 'too little dose, stays off';
+        if (n === 1) say = end > 2.5 ? 'dose integration, then switching' : end > base + 0.5 ? 'graded response to its dose, no switch' : test === 'none' ? 'stays off' : 'dose under threshold, stays off';
+        else say = M.held ? 'dose integration, up ' + M.held + (M.held > 1 ? ' stable states' : ' stable state') : end > base + 0.3 ? 'graded response to its dose, no switch' : test === 'none' ? 'stays off' : 'dose under threshold, stays off';
         break;
       case 'adapt':
-        say = test === 'none' ? 'holds at ' + fix(end, 3) : (M.trough < base - 0.05 ? 'dips to ' + fix(M.trough) : 'rises to ' + fix(M.peak)) + ', back to ' + fix(end, 3); break;
+        say = test === 'none' ? 'steady state ' + fix(end, 3) : (M.trough < base - 0.05 ? 'dips to ' + fix(M.trough) : 'rises to ' + fix(M.peak)) + ', perfect adaptation to ' + fix(end, 3); break;
       case 'ring': case 'clockMean':
-        say = ticks ? (ticked ? 'keeps ticking' : 'starts ticking') : ticked ? 'stops ticking' : M.peak - M.trough > 0.1 * span ? 'rings, then settles' : 'rests';
-        if (c.set !== undefined) say += ticks ? ', mean held at ' + fix(M.mean) : ', at its mean';
+        say = ticks ? (ticked ? 'sustained oscillation' : 'starts oscillating') : ticked ? 'stops oscillating' : M.peak - M.trough > 0.1 * span ? 'damped oscillation' : 'stable steady state';
+        if (c.set !== undefined) say += ticks ? ', period-averaged X held at ' + fix(M.mean) : ', at its set point';
         break;
       case 'relax': case 'relaxAdapt':
         var gap = swingOf(line, at(T0 + 5), at(T0 + 20)) < 0.3 * span;   // a stretch with no spike after the input arrives
-        say = ticks ? (gap && kind === 'relaxAdapt' ? 'stalls, then fires again' : 'keeps firing') : ticked ? 'stops firing, held high' : 'holds high'; break;
+        say = ticks ? (gap && kind === 'relaxAdapt' ? 'stalls, then spikes again' : 'keeps spiking') : ticked ? 'stops spiking, high steady state' : 'high steady state'; break;
       default:
-        say = !M.set ? (test === 'none' ? 'stays low' : 'ignores it') : M.letGo === null ? 'set, and holds' : 'set, lets go at t = ' + Math.round(M.letGo);
+        say = !M.set ? (test === 'none' ? 'stays low' : 'no response') : M.letGo === null ? 'set: persistent memory' : 'set, released at t = ' + Math.round(M.letGo);
     }
     M.say = say;
     return M;
@@ -387,15 +387,15 @@ var ElSims = (function () {
     var strong = circuit(kind, n, k, j, true), lines = [onAxis(test, strong)], ms = [measure(kind, n, lines[0], strong, test)];
     if (test === 'loop' && kind !== 'count') { var weak = circuit(kind, n, k, j, false); lines.push(onAxis(test, weak)); ms.push(measure(kind, n, lines[1], weak, test)); }
     return {T: TT, t0: T0, lo: strong.lo, hi: strong.hi, lines: lines, u: inputSeries(test), set: strong.set, guides: strong.guides || [], dose: dose(test), m: ms,
-      say: ms.length > 1 ? 'strong: ' + ms[0].say + '; weak: ' + ms[1].say : ms[0].say};
+      say: ms.length > 1 ? 'high gain: ' + ms[0].say + '; low gain: ' + ms[1].say : ms[0].say};
   }
 
   // each strip's knob: [what it sets, the setting that shows the defining behaviour (drawn first), the other setting]
   var KNOB = {
-    states: ['loops', 'strong', 'weak'], commit: ['pulse', 'long', 'short'], ring: ['loop', 'strong', 'weak'],
-    relax: ['brake', 'strong', 'weak'], memory: ['brake', 'strong', 'weak'], timer: ['brake', 'strong', 'weak'],
-    commitFade: ['pulse', 'long', 'short'], clockMean: ['total', 'fast', 'slow'], relaxAdapt: ['total', 'fast', 'slow'],
-    count: ['flow', 'in > out', 'in < out']
+    states: ['loop gain', 'high', 'low'], commit: ['pulse', 'long', 'short'], ring: ['loop gain', 'high', 'low'],
+    relax: ['negative feedback gain', 'high', 'low'], memory: ['negative feedback gain', 'high', 'low'], timer: ['negative feedback gain', 'high', 'low'],
+    commitFade: ['pulse', 'long', 'short'], clockMean: ['integral gain K<sub>I</sub>', 'high', 'low'], relaxAdapt: ['integral gain K<sub>I</sub>', 'high', 'low'],
+    count: ['net flux', 'in > out', 'in < out']
   };
   function run(kind, n, k, j, first) {
     switch (kind) {

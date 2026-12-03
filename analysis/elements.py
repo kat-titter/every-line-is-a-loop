@@ -21,25 +21,26 @@ Run: imported, not run.
 
 from __future__ import annotations
 
-# parent elements (no running total): name, short tile label, what it does, behaviour trace
+# parent elements (no running total): name, short tile label, what it does, behaviour trace (its label, in the field's
+# terms: Kat, 2026-12-02, "every label"; the sentence of what it does keeps the plain picture)
 PARENT = {
-    (0, 0): ('counter', 'counter', 'No feedback: a line that adds up or runs down, with nothing to stop it.', 'counts'),
-    (1, 0): ('switch', 'switch', 'Holds one of two states; a strong enough pulse flips it.', 'holds two states'),
-    (1, 1): ('clock', 'clock', 'Ticks, or holds a level steady.', 'ticks'),
-    (2, 0): ('memory', 'memory', 'Holds one of several states and keeps it.', 'holds two states'),
+    (0, 0): ('counter', 'counter', 'No feedback: a line that adds up or runs down, with nothing to stop it.', 'integrates'),
+    (1, 0): ('switch', 'switch', 'Holds one of two states; a strong enough pulse flips it.', 'bistable'),
+    (1, 1): ('clock', 'clock', 'Ticks, or holds a level steady.', 'sustained oscillation'),
+    (2, 0): ('memory', 'memory', 'Holds one of several states and keeps it.', 'multistable'),
     (2, 1): (
         'relaxation oscillator',
         'oscillator',
         'Builds up, fires and resets: a spike or a tick.',
-        'fires and resets',
+        'relaxation oscillation',
     ),
-    (2, 2): ('coupled clocks', 'two clocks', 'Two rhythms that pull on each other.', 'ticks'),
-    (3, 0): ('multistate memory', 'fates', 'Holds one of many stable states, like a cell fate.', 'holds two states'),
-    (3, 1): ('working memory', 'working', 'Holds a state for a while, then lets it go.', 'holds, then fades'),
-    (3, 2): ('mixed clock', 'mixed', 'Ticks at any speed, with a self-feeding loop among its brakes.', 'ticks'),
-    (3, 3): ('clock, no memory', 'pulses', 'Rhythm with nothing to hold a state: pulses that reset.', 'ticks'),
+    (2, 2): ('coupled clocks', 'two clocks', 'Two rhythms that pull on each other.', 'sustained oscillation'),
+    (3, 0): ('multistate memory', 'fates', 'Holds one of many stable states, like a cell fate.', 'multistable'),
+    (3, 1): ('working memory', 'working', 'Holds a state for a while, then lets it go.', 'transient memory'),
+    (3, 2): ('mixed clock', 'mixed', 'Ticks at any speed, with a self-feeding loop among its brakes.', 'sustained oscillation'),
+    (3, 3): ('clock, no memory', 'pulses', 'Rhythm with nothing to hold a state: pulses that reset.', 'sustained oscillation'),
 }
-ADAPTER = ('adapter', 'adapter', 'Responds to a change, then returns exactly to where it was.', 'adapts exactly')
+ADAPTER = ('adapter', 'adapter', 'Responds to a change, then returns exactly to where it was.', 'perfect adaptation')
 
 # A shorthand, as chemistry has Na and Fe: two letters for each named element. Elements not yet named take their
 # parent's symbol plus an integral sign per running total (Sw∫, Ro∫²), the way chemistry gives undiscovered elements
@@ -123,9 +124,9 @@ def _totals_clause(kind: str, j: int) -> str:
 def headline(n: int, k: int, j: int) -> tuple[str, str]:
     """(strip kind, headline behaviour word) for the tile glyph and the live strip."""
     if n == 0:
-        return 'count', 'counts'
+        return 'count', 'integrates'
     if (n, k, j) == (1, 1, 1):
-        return 'adapt', 'adapts exactly'
+        return 'adapt', 'perfect adaptation'
     parent = PARENT[(n, k)][3]
     if j == 0:
         if k == 0:
@@ -136,46 +137,46 @@ def headline(n: int, k: int, j: int) -> tuple[str, str]:
             return 'memory', parent
         return 'ring', parent
     if k == 0:
-        return 'commit', 'commits on its total'
+        return 'commit', 'dose integration, then switching'
     if (n, k) == (2, 1):
-        return 'relaxAdapt', 'fires, pace comes back'
+        return 'relaxAdapt', 'spikes, period adapts perfectly'
     if (n, k) == (3, 1):
-        return ('timer', 'holds, lets go on time') if j == 1 else ('commitFade', 'commits, then lets go')
-    return 'clockMean', 'ticks, keeps its mean'
+        return ('timer', 'timer') if j == 1 else ('commitFade', 'dose integration, then timer')
+    return 'clockMean', 'oscillates, mean adapts perfectly'
 
 
-THRON = "loop gain against Thron's threshold, sec(π/n)ⁿ for n steps: below it, it settles; above, it can tick"
+THRON = "loop gain against Thron's threshold, sec(π/n)ⁿ for n steps: below it, a stable steady state; above, it can oscillate"
 STATES_UP_TO = {1: 'two', 2: 'three', 3: 'four'}
 RANGE = {
-    'count': ('counting up, or running down to empty', 'what comes in against what goes out; nothing inside pushes back'),
-    'ring': ('settling to a level, or ticking', THRON),
+    'count': ('integrating up, or depleting to empty', 'net flux, in against out; no feedback opposes it'),
+    'ring': ('a stable steady state, or sustained oscillation', THRON),
     'relax': (
-        'holding high, firing and resetting, or settling low',
-        'brake strength against the self-feeding loop: weak holds, middling fires, strong pins it low',
+        'a high steady state, relaxation oscillation, or a low steady state',
+        'negative feedback gain against the positive loop: low, a high steady state; middling, spikes; high, pinned low',
     ),
     'memory': (
-        'holding a state, or holding it and then letting go',
-        'brake strength against the two self-feeding loops: weak holds, strong lets go',
+        'persistent memory, or transient memory',
+        'negative feedback gain against the two positive loops: low, persistent memory; high, transient memory',
     ),
     'commit': (
-        'ignoring an input, or committing to it for good',
-        "the input's total, height times time, against a threshold, not its height alone",
+        'no response, or dose integration, then switching for good',
+        "the input's dose, height times time, against a threshold, not its height alone",
     ),
     'timer': (
-        'letting go late or early, but never holding for good',
-        'brake strength sets when: the total fills while the state holds, and the hold ends once it is full',
+        'a timer, late or early, but never persistent memory',
+        'negative feedback gain sets when: the integrator fills while the state holds, and the hold ends once it is full',
     ),
     'commitFade': (
-        'ignoring an input, or committing to it and later letting go',
-        "the input's total decides whether it commits; the brake decides how long it holds",
+        'no response, or dose integration, then a timer',
+        "the input's dose decides whether it switches; the negative feedback decides how long it holds",
     ),
     'relaxAdapt': (
-        'firing faster for a while, then at its old pace',
-        "the total's speed sets how soon the pace comes back; where it comes back to is set by the total, at any speed",
+        'faster spikes for a while, then perfect adaptation of the period',
+        'integral gain sets how soon the period comes back; where it comes back to is set by the integrator, at any gain',
     ),
     'clockMean': (
-        'ticking around a held mean, or resting at it',
-        "the total's speed: fast keeps it ticking through a push, slow lets the push stop it; the mean comes back exactly either way",
+        'sustained oscillation around a held mean, or a stable steady state at it',
+        'integral gain: high keeps it oscillating through a step disturbance, low lets the step stop it; the mean adapts perfectly either way',
     ),
 }
 RAMP = {2: 'a push that rises steadily', 3: 'a push that rises ever faster'}
@@ -185,17 +186,17 @@ def card_range(n: int, k: int, j: int) -> tuple[str, str]:
     """(what its signs permit, what decides which behaviour shows): one line each on the pinned card."""
     kind, _ = headline(n, k, j)
     if kind == 'adapt':
-        return 'a dip and an exact return, fast or slow', "the brake's strength sets the dip and the speed; the total fixes where it returns, at any strength"
+        return 'a dip and perfect adaptation, fast or slow', 'negative feedback gain sets the dip and the speed; the integrator fixes where it returns, at any gain'
     if kind == 'states':
         return (
-            'one state or two' if n == 1 else f'one state, or up to {STATES_UP_TO[n]}',
-            'loop strength: weak, one state; strong, two'
+            'monostable or bistable' if n == 1 else f'monostable, or up to {STATES_UP_TO[n]} stable states',
+            'loop gain: low, monostable; high, bistable'
             if n == 1
-            else 'loop strength: weak, one state; strong, one more for each loop that switches at its own level',
+            else 'loop gain: low, monostable; high, one more stable state for each loop that switches at its own level',
         )
     permits, decided = RANGE[kind]
     if kind == 'ring' and (n, k) == (2, 2):
-        permits = 'settling, or ticking as two rhythms that pull on each other'
+        permits = 'a stable steady state, or coupled oscillation'
     return permits, decided
 
 
@@ -350,7 +351,7 @@ def _describe(n: int, k: int, j: int) -> dict:
             'name': f'adapting {name}{many}',
             'short': 'adapts',
             'does': f'{does} {_totals_clause("adapt", j)}',
-            'traces': [trace, 'adapts exactly'],
+            'traces': [trace, 'perfect adaptation'],
             'predicted': True,
             'look': LOOK_ADAPT,
         }
@@ -359,7 +360,7 @@ def _describe(n: int, k: int, j: int) -> dict:
             'name': f'accumulating {name}{many}',
             'short': 'adds up',
             'does': f'{does} {_totals_clause("accum", j)}',
-            'traces': [trace, 'adds up, commits'],
+            'traces': [trace, 'dose integration, then switching'],
             'predicted': True,
             'look': LOOK_ACCUM,
         }
@@ -368,7 +369,7 @@ def _describe(n: int, k: int, j: int) -> dict:
             'name': f'adapting, accumulating {name}{many}',
             'short': 'both',
             'does': f'{does} {_totals_clause("both", j)}',
-            'traces': [trace, 'adapts exactly', 'adds up, commits'],
+            'traces': [trace, 'perfect adaptation', 'dose integration, then switching'],
             'predicted': True,
             'look': f'{LOOK_ADAPT}; and {LOOK_ACCUM}',
         }
@@ -376,7 +377,7 @@ def _describe(n: int, k: int, j: int) -> dict:
         'name': f'{name} with {"a running total" if j == 1 else f"{j} running totals"}',
         'short': 'totals',
         'does': f'{does} On a braking loop its running total {ADAPT}; on an amplifying loop it {ACCUM}.',
-        'traces': [trace, 'adapts exactly', 'adds up, commits'],
+        'traces': [trace, 'perfect adaptation', 'dose integration, then switching'],
         'predicted': True,
         'look': f'{LOOK_ADAPT}; or {LOOK_ACCUM}',
     }

@@ -166,8 +166,8 @@ def loop_toy() -> str:
     var swing = function (t) { var l = late(t); return Math.max.apply(null, l) - Math.min.apply(null, l); };
     var still = swing(runs[0]) < 0.01 && swing(runs[1]) < 0.01;
     // the verdict in the table's words, with the tile's trace glyph before it
-    var word = still ? (Math.abs(runs[0][runs[0].length - 1] - runs[1][runs[1].length - 1]) > 1 ? 'holds two states' : 'settles') : 'ticks';
-    document.getElementById('lt-out').textContent = word + {'holds two states': ': a switch', 'settles': ': one state', 'ticks': ': a clock'}[word];
+    var word = still ? (Math.abs(runs[0][runs[0].length - 1] - runs[1][runs[1].length - 1]) > 1 ? 'bistable' : 'stable steady state') : 'sustained oscillation';
+    document.getElementById('lt-out').textContent = word + {'bistable': ': a switch', 'stable steady state': ': one state', 'sustained oscillation': ': a clock'}[word];
     document.getElementById('lt-glyph').innerHTML = '<path d="' + ElCard.tracePath(word, 60, 212) + '" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-linecap="round"/>';
   }
   function flip(g) { var i = +g.dataset.i; signs[i] = -signs[i]; draw(); }
@@ -234,9 +234,9 @@ def cruise() -> str:
   var svg = document.getElementById('cc-plot'), W = 0;
   var Y = function (v) { return 186 - 152 * (v - 48) / 14; };   // 48 at the axis, 60 at the dashed line (y = 55.7)
   function glyph() {
-    // the tile's trace for 'adapts exactly', 8 px before the label
+    // the tile's trace for 'perfect adaptation', 8 px before the label
     var t = document.getElementById('cc-lt');
-    document.getElementById('cc-glyph').innerHTML = '<path d="' + ElCard.tracePath('adapts exactly', W - 18 - t.getComputedTextLength() - 40, 34) +
+    document.getElementById('cc-glyph').innerHTML = '<path d="' + ElCard.tracePath('perfect adaptation', W - 18 - t.getComputedTextLength() - 40, 34) +
       '" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-linecap="round"/>';
   }
   function draw() {
@@ -423,9 +423,9 @@ def funnel(stages: list) -> str:
 # ---------------------------------------------------------------- explore the census
 # The model explorer: browse first. Every model of the census in one matrix, what it does by how many loops it has;
 # a cell lists its models. The named examples and the search by name come after, as two more ways in.
-EX_ROWS = [  # (the census's behaviour word, a plain gloss of its rule in Supplement C)
+EX_ROWS = [  # (the census's behaviour name, a plain gloss of its rule in Supplement C); the row shows field()
     ('ticks', 'keeps a steady rhythm'),
-    ('holds two states', 'rests in one of two states'),
+    ('holds two states', 'rests in one of two or more states'),
     ('settles', 'comes to rest'),
     ('rings, then settles', 'swings, then rests'),
     ('settles anywhere', 'rests where it is left'),
@@ -476,11 +476,11 @@ def explorer(rows: list, picks: list) -> str:
     )
     body = ''
     for i, (d, gloss) in enumerate(EX_ROWS):
-        tr = f'<th scope="row">{trace_svg(d)}<span class="ex-rn"><b>{d}</b><i>{gloss}</i></span></th>'
+        tr = f'<th scope="row">{trace_svg(d)}<span class="ex-rn"><b>{field(d)}</b><i>{gloss}</i></span></th>'
         for c, lab in EX_COLS:
             loops = 'too many loops to list' if c == 'x' else f'{lab} loops'
-            tr += btn(i, c, cell.get((d, c), 0), f'{d}, {loops}')
-        tr += btn(i, '', sum(v for (dd, _), v in cell.items() if dd == d), d)
+            tr += btn(i, c, cell.get((d, c), 0), f'{field(d)}, {loops}')
+        tr += btn(i, '', sum(v for (dd, _), v in cell.items() if dd == d), field(d))
         body += f'<tr>{tr}</tr>'
     foot = '<tr class="ex-foot"><th scope="row"><span class="ex-rn"><b>all</b></span></th>'
     for c, lab in EX_COLS:
@@ -511,8 +511,8 @@ def explorer(rows: list, picks: list) -> str:
   function bucket(r) { var k = parseInt(r.loops, 10); return isNaN(k) ? 'x' : String(Math.min(k, 4)); }
   function signs(p) {   // the sign pattern in words, in the page's two colours
     var a = (p.match(/\\+/g) || []).length, b = (p.match(/\\u2212/g) || []).length, out = [];
-    if (a) out.push('<span class="sp">' + a + ' self-feeding</span>');
-    if (b) out.push('<span class="sn">' + b + (b > 1 ? ' brakes' : ' brake') + '</span>');
+    if (a) out.push('<span class="sp">' + a + ' positive</span>');
+    if (b) out.push('<span class="sn">' + b + ' negative</span>');
     return out.join(', ');
   }
   function draw() {
@@ -720,26 +720,41 @@ def hero_frame(elements: list[dict], W: float, phi: float) -> tuple:
     return ''.join(b for _, b in items) + labels + hint, height
 
 
-TRACE = {
-    'ticks': 'M1 8Q4 1 7 8T13 8T19 8T25 8T31 8',
-    'holds two states': 'M1 8C8 8 10 2.5 31 2.5M1 8C8 8 10 13.5 31 13.5',
-    'settles': 'M1 2C7 13 14 12.5 31 12.5',
-    'rings, then settles': 'M1 8Q3.5 0 6 8T11 8Q13.5 3.5 16 8T21 8Q23 6.5 25 8L31 8',
-    'settles anywhere': 'M1 3H31M1 8H31M1 13H31',
-    'grows without limit': 'M1 14C14 14 24 10 31 1',
-    'driven from outside': 'M1 13H7V3H13V13H19V3H25V13H31',
-    'counts': 'M1 14L31 2',
-    'fires and resets': 'M1 13Q6 12 8 3L9 13Q14 12 16 3L17 13Q22 12 24 3L25 13',
-    'holds, then fades': 'M1 13H5V3H17C23 3 25 13 31 13',
-    'adapts exactly': 'M1 12H8V3C13 3 17 12 31 12',
-    'adds up, commits': 'M1 14L17 9L19 2H31',
-    # the running-total headlines: the parent's behaviour plus what the total changes (analysis/elements.headline)
-    'commits on its total': 'M1 14L17 9L19 2H31',
-    'holds, lets go on time': 'M1 13H4V3H22V13H31',
-    'commits, then lets go': 'M1 14L9 11L11 3H22V13H31',
-    'fires, pace comes back': 'M1 13Q5 12 7 3L8 13Q10 12 11 3L12 13Q14 12 15 3L16 13Q20 12 22 3L23 13Q27 12 29 3L30 13',
-    'ticks, keeps its mean': 'M1 10Q3 4 5 10T9 10Q11 1 13 7T17 7Q19 3 21 9T25 10T29 10',
+TRACE = {  # each behaviour's glyph, keyed by its label in the field's terms (Kat, 2026-12-02: "every label")
+    'sustained oscillation': 'M1 8Q4 1 7 8T13 8T19 8T25 8T31 8',
+    'multistable': 'M1 8C8 8 10 2.5 31 2.5M1 8C8 8 10 13.5 31 13.5',
+    'bistable': 'M1 8C8 8 10 2.5 31 2.5M1 8C8 8 10 13.5 31 13.5',
+    'stable steady state': 'M1 2C7 13 14 12.5 31 12.5',
+    'damped oscillation': 'M1 8Q3.5 0 6 8T11 8Q13.5 3.5 16 8T21 8Q23 6.5 25 8L31 8',
+    'continuum of steady states': 'M1 3H31M1 8H31M1 13H31',
+    'unbounded growth': 'M1 14C14 14 24 10 31 1',
+    'externally forced': 'M1 13H7V3H13V13H19V3H25V13H31',
+    'integrates': 'M1 14L31 2',
+    'relaxation oscillation': 'M1 13Q6 12 8 3L9 13Q14 12 16 3L17 13Q22 12 24 3L25 13',
+    'transient memory': 'M1 13H5V3H17C23 3 25 13 31 13',
+    'perfect adaptation': 'M1 12H8V3C13 3 17 12 31 12',
+    # the integral-loop headlines: the parent's behaviour plus what the integrator changes (analysis/elements.headline)
+    'dose integration, then switching': 'M1 14L17 9L19 2H31',
+    'timer': 'M1 13H4V3H22V13H31',
+    'dose integration, then timer': 'M1 14L9 11L11 3H22V13H31',
+    'spikes, period adapts perfectly': 'M1 13Q5 12 7 3L8 13Q10 12 11 3L12 13Q14 12 15 3L16 13Q20 12 22 3L23 13Q27 12 29 3L30 13',
+    'oscillates, mean adapts perfectly': 'M1 10Q3 4 5 10T9 10Q11 1 13 7T17 7Q19 3 21 9T25 10T29 10',
 }
+# The census writes its behaviours under its own names (results/*.jsonl, build_post.what_it_does); labels show the
+# field's term for each. FIELD is that one map; TRACE also answers to the census names, so every lookup still draws.
+FIELD = {
+    'ticks': 'sustained oscillation', 'holds two states': 'multistable', 'settles': 'stable steady state',
+    'rings, then settles': 'damped oscillation', 'settles anywhere': 'continuum of steady states',
+    'never settles': 'no steady state', 'grows without limit': 'unbounded growth', 'driven from outside': 'externally forced',
+    'counts': 'integrates', 'fires and resets': 'relaxation oscillation', 'holds, then fades': 'transient memory',
+    'adapts exactly': 'perfect adaptation', 'adds up, commits': 'dose integration, then switching',
+}
+TRACE.update({k: TRACE[v] for k, v in FIELD.items() if v in TRACE})
+
+
+def field(word: str) -> str:
+    """The field's term for a census behaviour name (the name itself when it already is one)."""
+    return FIELD.get(word, word)
 
 
 def trace_path(word: str, dx: float, dy: float) -> str:
@@ -841,12 +856,12 @@ window.ElCard = (function () {
                 blank: function () { return 'not found yet'; }};
   // the loop in words, the way Figure 6 gives a chemical element its shape line (sodium: "1 outer electron")
   function shapeWords(e) {
-    if (!e.n) return 'no loop; a running total on its own';
-    var amp = e.n - e.k, parts = [e.n + (e.n > 1 ? ' loops' : ' loop')];
-    if (amp && e.k) parts.push(amp + ' self-feeding, ' + e.k + ' braking');
-    else if (e.k) parts.push(e.k > 1 ? 'all braking' : 'braking');
-    else parts.push(e.n > 1 ? 'all self-feeding' : 'self-feeding');
-    if (e.j) parts.push(e.j > 1 ? e.j + ' through running totals' : 'one through a running total');
+    if (!e.n) return 'no loop; an integrator, no feedback';
+    var amp = e.n - e.k, parts = [e.n + (e.n > 1 ? ' feedback loops' : ' feedback loop')];
+    if (amp && e.k) parts.push(amp + ' positive, ' + e.k + ' negative');
+    else if (e.k) parts.push(e.k > 1 ? 'all negative' : 'negative');
+    else parts.push(e.n > 1 ? 'all positive' : 'positive');
+    if (e.j) parts.push(e.j > 1 ? e.j + ' through integrators' : 'one through an integrator');
     return parts.join(' \u00b7 ');
   }
   // one card, read like a chemical element in Figure 6: shape, then behaviour. The card stays short: once pinned it adds
@@ -863,7 +878,7 @@ window.ElCard = (function () {
   function shape(e, plot) {
     var hub = e.n ? 'X is the hub molecule its loops share' + (plot ? '; the plot follows how much X there is.' : '.') : 'X, Y and Z are molecules in a chain; each switches on the next.';
     return '<p class="ec-fh">shape</p><div class="ec-glyph" role="img" aria-label="' + esc(e.sig) + '">' + glyph(e.n, e.k, e.j) +
-      '<p class="ec-key"><span class="sp">\u2192 switches on</span><span class="sn">\u22a3 switches off</span>' + (e.j ? '<span class="st">\u222b running total' + (e.j > 1 ? 's, a shade each' : '') + '</span>' : '') + '</p></div>' +
+      '<p class="ec-key"><span class="sp">\u2192 activates</span><span class="sn">\u22a3 inhibits</span>' + (e.j ? '<span class="st">\u222b integrator' + (e.j > 1 ? 's, a shade each' : '') + '</span>' : '') + '</p></div>' +
       '<p class="ec-sw">' + esc(shapeWords(e)) + '</p><p class="ec-sw">' + esc(hub) + '</p>';
   }
   function traces(e) {
@@ -898,14 +913,14 @@ window.ElCard = (function () {
     // not found yet adds a second table in the same style, what it could be, which balance() may move apart from the first
     var t = e.test || [];
     var sum = '<p class="ec-fh">summary</p><table class="ed-sum"><tbody>' + row('permits', esc(sent(e.permits))) + row('decided by', esc(sent(e.decided))) +
-      row('running totals', e.totals ? esc(sent(e.totals)) : '') + row('test it with', t[0] ? esc(cap(t[0][0]) + '. ' + cap(t[0][1])) : '') + row('build it with', t[1] ? esc(cap(t[1][0]) + '. ' + cap(t[1][1])) : '') + '</tbody></table>';
+      row('integral loops', e.totals ? esc(sent(e.totals)) : '') + row('test it with', t[0] ? esc(cap(t[0][0]) + '. ' + cap(t[0][1])) : '') + row('build it with', t[1] ? esc(cap(t[1][0]) + '. ' + cap(t[1][1])) : '') + '</tbody></table>';
     var ifx = blank ? '<p class="ec-fh">if it exists</p><table class="ed-sum"><tbody>' + row('could explain', esc(cap(e.could)) + ' <span class="ed-q">(speculative)</span>.') +
       row('why not found', esc(sent(e.missed))) + row('look next', esc(sent(e.next))) + '</tbody></table>' : '';
     var sim = '<div class="ed-sim ec-sim" data-kind="' + e.kind + '" data-n="' + e.n + '" data-k="' + e.k + '" data-j="' + e.j + '" data-pred="' + (e.predicted ? 1 : '') + '">' +
       '<div class="pane-h"><output class="pane-r ec-read" aria-live="polite"></output></div>' +
       '<svg class="ed-plot" role="img" aria-label="' + esc('A small circuit with ' + shapeWords(e) + ', run in the browser: ' + e.word) + '"></svg>' +
       '<p class="ed-key"></p>' +
-      '<div class="ec-knob" role="group" aria-label="' + k[0] + '"><span class="ec-knob-k">' + k[0] + '</span>' +
+      '<div class="ec-knob" role="group" aria-label="' + k[0].replace(/<[^>]+>/g, '') + '"><span class="ec-knob-k">' + k[0] + '</span>' +
       '<button type="button" data-v="1" aria-pressed="true">' + esc(k[1]) + '</button><button type="button" data-v="0" aria-pressed="false">' + esc(k[2]) + '</button></div>' +
       '<p class="ed-note">A sketch, not a measurement: a small circuit with this shape, ' + (e.predicted ? 'its behaviour predicted from the shape, ' : '') +
       'run in your browser; the readout is measured from the run. Gene circuits run over minutes to hours, so rather than invent a scale the axes stay in arbitrary units.</p></div>';
@@ -1080,7 +1095,7 @@ window.ElCard = (function () {
 
 
 # The table's test: one input for every tile (ElSims.respond in elcard_sims.js, which holds these labels too).
-TESTS = [('none', 'no input'), ('short', 'short strong pulse'), ('long', 'long weak pulse'), ('step', 'step'), ('loop', 'weak vs strong loop')]
+TESTS = [('none', 'no input'), ('short', 'short strong pulse'), ('long', 'long weak pulse'), ('step', 'step'), ('loop', 'low vs high loop gain')]
 
 
 def test_control() -> str:
@@ -1098,7 +1113,7 @@ def test_control() -> str:
         f'<span>{band}input</span>'
         f'<span>{sw(line.format(c="var(--ink)", d=""))}answer</span>'
         f'<span>{sw(line.format(c="var(--ink)", d=dash))}predicted</span>'
-        f'<span class="pt-test-weak">{sw(line.format(c="var(--muted)", d=""))}weak loop</span>'
+        f'<span class="pt-test-weak">{sw(line.format(c="var(--muted)", d=""))}low loop gain</span>'
         '<span>AU: arbitrary units</span>'
     )
     return (
@@ -1142,11 +1157,11 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
     def yaxis(cls, titled):
         ticks = ''.join(f'<span>{j}</span>' for j in range(4))
         top = (
-            '<p class="pt-ax pt-ax-t">loops</p><p class="pt-ax pt-ax-t">brakes</p>'
+            '<p class="pt-ax pt-ax-t">feedback loops</p><p class="pt-ax pt-ax-t">negative loops</p>'
             if titled
             else '<p class="pt-ax pt-ax-t"></p><p class="pt-ax pt-ax-t"></p>'
         )
-        title = '<p class="pt-ax pt-ax-yt">running totals</p>' if titled else ''
+        title = '<p class="pt-ax pt-ax-yt">integral loops</p>' if titled else ''
         return f'<div class="pt-yaxis {cls}" aria-hidden="true">{top}<div class="pt-ax-r">{title}<p class="pt-ax pt-ax-rt">{ticks}</p></div></div>'
 
     blocks = [yaxis('pt-y1', True)]
@@ -1169,7 +1184,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
         f'<span class="pt-el pt-found pt-big" aria-hidden="true"><span class="pt-n">{s8["num"]}</span><span class="pt-sig">{s8["sigShort"]}</span>'
         f'<span class="pt-sym pt-sample">{s8["symHtml"]}</span><span class="pt-tr">{trace_svg(s8["traces"][0])}</span><span class="pt-c">{counted(s8)}</span></span>'
         '<span class="pt-a" style="top: 0">element number</span>'
-        '<span class="pt-a" style="top: 18px"><span class="sp">+</span> self-feeding, <span class="sn">&#8722;</span> brake, &#8747; running total</span>'
+        '<span class="pt-a" style="top: 18px"><span class="sp">+</span> positive, <span class="sn">&#8722;</span> negative, &#8747; integral</span>'
         f'<span class="pt-a" style="top: 42px">symbol: {s8["sym"]}, {s8["name"]}</span>'
         '<span class="pt-a" style="top: 74px">what it does (dashed: predicted)</span>'
         '<span class="pt-a" style="top: 108px">groups found (models); ? if none yet</span></div></div>'
@@ -1299,7 +1314,7 @@ def periodic_table(elements: list[dict], found_top: list, found_rest: list) -> s
         f'<span><span class="pt-walk-key" aria-hidden="true">▸</span> walked through in the article</span></div>'
     )
     gaps = (
-        f'<p class="pt-gap"><span><b>{found_top[0]}/{found_top[1]}</b> found with no running total (top rows)</span>'
+        f'<p class="pt-gap"><span><b>{found_top[0]}/{found_top[1]}</b> found with no integral loop (top rows)</span>'
         f'<span><b>{found_rest[0]}/{found_rest[1]}</b> found with one or more (rows below)</span></p>'
     )
     return (
